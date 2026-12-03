@@ -14,7 +14,5 @@ private:
     const Context& ctx_;
 
     void setStringField(jclass clazz, const char* fieldName, const std::string& value);
-
-    void setIntField(jclass clazz, const char* fieldName, jint value);
 };
 }

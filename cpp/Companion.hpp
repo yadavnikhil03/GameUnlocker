@@ -1,18 +1,13 @@
 #pragma once
-#include <string>
 #include "context.hpp"
+#include <string>
+#include <sys/types.h>
 
 namespace gameunlocker {
 
 class CompanionManager {
 public:
     explicit CompanionManager(const Context& ctx);
-
-    std::string resolveModulePath() const;
-
-    bool mountCpuInfo(const std::string& modulePath, const std::string& hardware) const;
-
-    bool unmountCpuInfo() const;
 
     bool whitelistDaemon(uid_t targetUid) const;
 private:
@@ -22,4 +17,5 @@ private:
 };
 
 void companionHandler(int fd);
-} 
+
+} // namespace gameunlocker

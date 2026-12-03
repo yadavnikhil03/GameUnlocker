@@ -3,8 +3,14 @@ MODDIR=${0%/*}
 CONFIG_FILE="$MODDIR/config.json"
 
 echo "=========================================="
-echo "    GameUnlocker App Manager (Magisk)     "
+echo "    GameUnlocker App Manager              "
 echo "=========================================="
+if pgrep -x "gu_controller" >/dev/null 2>&1; then
+    echo "Daemon  : RUNNING (pid=$(pgrep -x gu_controller | head -1))"
+else
+    echo "Daemon  : NOT RUNNING"
+fi
+echo "SELinux : $(getenforce 2>/dev/null || echo Unknown)"
 echo "Starting WebUI Configuration..."
 
 find_busybox() {
@@ -42,9 +48,9 @@ generate_random_port() {
     echo "$PORT"
 }
 
-if pm list packages | grep -q "io.github.a13e300.ksuwebui"; then
+if pm list packages 2>/dev/null | grep -q "io.github.a13e300.ksuwebui"; then
     echo "Launching natively inside KSUWebUI App..."
-    su -c "am start -n \"io.github.a13e300.ksuwebui/.WebUIActivity\" -e id \"Game-Unlocker\""
+    am start --user 0 -n "io.github.a13e300.ksuwebui/.WebUIActivity" -e id "Game-Unlocker" >/dev/null 2>&1
     exit 0
 fi
 
@@ -71,14 +77,15 @@ export PATH="$BB_DIR:$PATH"
 echo "Starting background server and opening browser..."
 
 (
-    "$BB" httpd -p 127.0.0.1:$RANDOM_PORT -h "$MODDIR/webroot" >/dev/null 2>&1
+    "$BB" httpd -f -p 127.0.0.1:$RANDOM_PORT -h "$MODDIR/webroot" </dev/null >/dev/null 2>&1 &
+    HTTPD_PID=$!
     sleep 300
-    "$BB" pkill -f "httpd -p 127.0.0.1:$RANDOM_PORT" >/dev/null 2>&1
+    kill "$HTTPD_PID" >/dev/null 2>&1 || true
     rm -f "$MODDIR/auth_token"
-) &
+) </dev/null >/dev/null 2>&1 &
 
 sleep 1
-am start -a android.intent.action.VIEW -d "http://127.0.0.1:$RANDOM_PORT?token=$AUTH_TOKEN" >/dev/null 2>&1
+am start --user 0 -a android.intent.action.VIEW -d "http://127.0.0.1:$RANDOM_PORT?token=$AUTH_TOKEN" >/dev/null 2>&1
 
 echo ""
 echo "Done! The WebUI should now be open."

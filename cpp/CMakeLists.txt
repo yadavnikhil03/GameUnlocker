@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_compile_options(-Os -flto -ffunction-sections -fdata-sections -Wall -Wextra)
-add_link_options(-flto -Wl,--gc-sections)
+add_link_options(-flto -Wl,--gc-sections -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384)
 
 add_subdirectory(bytehook)
 if(TARGET bytehook)
@@ -24,6 +24,7 @@ add_library(gameunlocker SHARED
             Spoofer.cpp
             GpuHook.cpp
             SysPropHook.cpp
+            CpuInfoHook.cpp
             HookManager.cpp
             RoutingEngine.cpp)
 

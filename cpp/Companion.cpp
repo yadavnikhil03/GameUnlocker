@@ -1,40 +1,45 @@
 #include "Companion.hpp"
 #include "logger.hpp"
 #include "raii.hpp"
-#include <unistd.h>
-#include <cstdlib>
+#include <cctype>
 #include <cstring>
-#include <limits.h>
-#include <sys/stat.h>
-#include <sys/mount.h>
+#include <ctime>
+#include <fcntl.h>
+#include <string>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <sys/un.h>
+#include <unistd.h>
 
 namespace gameunlocker {
+
+static void appendSessionLog(const char* msg) {
+    struct stat st{};
+    const char* logPath = "/data/adb/gameunlocker/logs/session.log";
+    if (stat(logPath, &st) == 0 && st.st_size > (512 * 1024)) return;
+    int fd = open(logPath, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0644);
+    if (fd < 0) {
+        mkdir("/data/adb/gameunlocker", 0755);
+        mkdir("/data/adb/gameunlocker/logs", 0755);
+        fd = open(logPath, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0644);
+        if (fd < 0) return;
+    }
+
+    time_t now = time(nullptr);
+    struct tm tmNow{};
+    localtime_r(&now, &tmNow);
+    char line[320];
+    int len = snprintf(line, sizeof(line), "[%04d-%02d-%02d %02d:%02d:%02d] [Companion] %s\n",
+                       tmNow.tm_year + 1900, tmNow.tm_mon + 1, tmNow.tm_mday,
+                       tmNow.tm_hour, tmNow.tm_min, tmNow.tm_sec, msg);
+    if (len > 0) {
+        size_t writeLen = static_cast<size_t>(len) < sizeof(line) ? static_cast<size_t>(len) : sizeof(line) - 1;
+        write(fd, line, writeLen);
+    }
+    close(fd);
+}
+
 CompanionManager::CompanionManager(const Context& ctx) : ctx_(ctx) {}
-
-std::string CompanionManager::resolveModulePath() const {
-    int dirfd = ctx_.getModuleDirFd();
-    if (dirfd < 0) return "";
-    char fdPath[64];
-    snprintf(fdPath, sizeof(fdPath), "/proc/self/fd/%d", dirfd);
-    char modulePath[PATH_MAX];
-    ssize_t len = readlink(fdPath, modulePath, sizeof(modulePath) - 1);
-    if (len <= 0) return "";
-    modulePath[len] = '\0';
-    return std::string(modulePath);
-}
-
-bool CompanionManager::mountCpuInfo(const std::string& modulePath, const std::string& hardware) const {
-    if (modulePath.empty()) return false;
-
-    std::string spoofPath = modulePath + "/cpuinfo_spoof";
-    return executeCompanionCommand("mount_spoof:" + hardware + "|" + spoofPath);
-}
-
-bool CompanionManager::unmountCpuInfo() const {
-    return executeCompanionCommand("unmount_spoof");
-}
 
 bool CompanionManager::whitelistDaemon(uid_t targetUid) const {
     return executeCompanionCommand("whitelist_daemon:" + std::to_string(targetUid));
@@ -52,80 +57,44 @@ bool CompanionManager::executeCompanionCommand(const std::string& command) const
 }
 
 void companionHandler(int fd) {
-    char buffer[512];
+    char buffer[256];
     ssize_t bytes = read(fd, buffer, sizeof(buffer) - 1);
     if (bytes <= 0) return;
     buffer[bytes] = '\0';
 
     std::string command(buffer, static_cast<size_t>(bytes));
-    if (command == "unmount_spoof") {
-        umount2("/proc/cpuinfo", MNT_DETACH);
-        LOGI("Companion: Unmounted /proc/cpuinfo");
-        return;
-    }
-    if (command.rfind("mount_spoof:", 0) == 0) {
-
-        std::string payload = command.substr(12);
-        size_t pipe_pos = payload.find('|');
-        if (pipe_pos == std::string::npos) return;
-
-        std::string hardware = payload.substr(0, pipe_pos);
-
-        std::string spoofPath = payload.substr(pipe_pos + 1);
-        if (spoofPath.rfind("/data/adb/modules/", 0) != 0) {
-            LOGW("Companion: Rejected path outside module dir: %s", spoofPath.c_str());
-            return;
-        }
-        FILE* fp = fopen(spoofPath.c_str(), "w");
-        if (fp) {
-            fprintf(fp, "Processor\t: AArch64 Processor rev 0 (aarch64)\n");
-            fprintf(fp, "system type\t: %s\n", hardware.c_str());
-            fprintf(fp, "Hardware\t: %s\n", hardware.c_str());
-            for (int i = 0; i < 8; i++) {
-                fprintf(fp, "\nprocessor\t: %d\n", i);
-                fprintf(fp, "BogoMIPS\t: 38.40\n");
-                fprintf(fp, "Features\t: fp asimd evtstrm aes pmull sha1 sha2 crc32\n");
-                fprintf(fp, "CPU implementer\t: 0x41\n");
-                fprintf(fp, "CPU architecture: 8\n");
-                fprintf(fp, "CPU variant\t: 0x1\n");
-                fprintf(fp, "CPU part\t: 0x000\n");
-                fprintf(fp, "CPU revision\t: 0\n");
-            }
-            fclose(fp);
-            chmod(spoofPath.c_str(), 0644);
-        } else {
-            LOGW("Companion: Failed to generate cpuinfo at: %s", spoofPath.c_str());
-            return;
-        }
-        umount2("/proc/cpuinfo", MNT_DETACH);
-
-        int ret = mount(spoofPath.c_str(), "/proc/cpuinfo", nullptr, MS_BIND, nullptr);
-        if (ret == 0) {
-            LOGI("Companion: Mounted dynamic cpuinfo (%s) -> /proc/cpuinfo", hardware.c_str());
-        } else {
-            LOGW("Companion: mount --bind failed (exit=%d)", ret);
-        }
-        return;
-    }
     if (command.rfind("whitelist_daemon:", 0) == 0) {
-
         std::string uidStr = command.substr(17);
+        bool validUid = !uidStr.empty();
+        for (unsigned char c : uidStr) {
+            if (!std::isdigit(c)) {
+                validUid = false;
+                break;
+            }
+        }
+        if (!validUid) {
+            LOGW("Companion: Rejected invalid UID in whitelist_daemon: %s", uidStr.c_str());
+            return;
+        }
 
-        int sock = socket(AF_UNIX, SOCK_STREAM, 0);
+        int sock = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
         if (sock >= 0) {
-            struct sockaddr_un addr;
-            memset(&addr, 0, sizeof(addr));
+            struct sockaddr_un addr{};
             addr.sun_family = AF_UNIX;
             const char* socket_name = "@gameunlocker_daemon";
             addr.sun_path[0] = '\0';
             strncpy(addr.sun_path + 1, socket_name + 1, sizeof(addr.sun_path) - 2);
 
-            int len = offsetof(struct sockaddr_un, sun_path) + strlen(socket_name + 1) + 1;
+            const int len = static_cast<int>(
+                offsetof(struct sockaddr_un, sun_path) + strlen(socket_name + 1) + 1
+            );
             if (connect(sock, reinterpret_cast<struct sockaddr*>(&addr), len) == 0) {
-
                 std::string wlCmd = "WHITELIST:" + uidStr;
                 write(sock, wlCmd.c_str(), wlCmd.size());
                 LOGI("Companion: Sent whitelist command for uid %s", uidStr.c_str());
+                char logMsg[96];
+                snprintf(logMsg, sizeof(logMsg), "Whitelisted app uid %s", uidStr.c_str());
+                appendSessionLog(logMsg);
             } else {
                 LOGW("Companion: Failed to connect to controller daemon to whitelist uid %s", uidStr.c_str());
             }
@@ -133,6 +102,8 @@ void companionHandler(int fd) {
         }
         return;
     }
+
     LOGW("Companion: Unknown command: %s", command.c_str());
 }
-} 
+
+} // namespace gameunlocker

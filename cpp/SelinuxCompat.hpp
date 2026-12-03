@@ -8,10 +8,10 @@
 #include <fcntl.h>
 #include <android/log.h>
 
-#define GU_LOG_TAG "GameUnlocker/SELinux"
-#define GU_LOGI(...) __android_log_print(ANDROID_LOG_INFO,  GU_LOG_TAG, __VA_ARGS__)
-#define GU_LOGW(...) __android_log_print(ANDROID_LOG_WARN,  GU_LOG_TAG, __VA_ARGS__)
-#define GU_LOGE(...) __android_log_print(ANDROID_LOG_ERROR, GU_LOG_TAG, __VA_ARGS__)
+#define GU_LOG_TAG "GameUnlocker"
+#define GU_LOGI(fmt, ...) __android_log_print(ANDROID_LOG_INFO,  GU_LOG_TAG, "[SELinux] " fmt, ##__VA_ARGS__)
+#define GU_LOGW(fmt, ...) __android_log_print(ANDROID_LOG_WARN,  GU_LOG_TAG, "[SELinux] " fmt, ##__VA_ARGS__)
+#define GU_LOGE(fmt, ...) __android_log_print(ANDROID_LOG_ERROR, GU_LOG_TAG, "[SELinux] " fmt, ##__VA_ARGS__)
 
 namespace gameunlocker {
 

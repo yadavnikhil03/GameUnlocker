@@ -18,8 +18,10 @@ void HookManager::initialize() {
 }
 
 void HookManager::enableHooks() {
+    anyEnabled_ = false;
     for (auto& hook : activeHooks_) {
         if (hook->onEnable(ctx_)) {
+            anyEnabled_ = true;
             LOGI("HookManager: Successfully enabled hook '%s'", hook->getName());
         } else {
             LOGE("HookManager: Failed to enable hook '%s'", hook->getName());
@@ -28,6 +30,6 @@ void HookManager::enableHooks() {
 }
 
 bool HookManager::hasActiveHooks() const {
-    return !activeHooks_.empty();
+    return anyEnabled_;
 }
 } 

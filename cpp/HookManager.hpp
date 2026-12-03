@@ -19,5 +19,6 @@ private:
     const Context& ctx_;
 
     std::vector<std::unique_ptr<IHook>> activeHooks_;
+    bool anyEnabled_ = false;
 };
 } 

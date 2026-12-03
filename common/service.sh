@@ -1,14 +1,21 @@
 #!/system/bin/sh
-
 MODDIR=${0%/*}
-LOG_TAG="GameUnlocker/Service"
+[ -f "$MODDIR/logger.sh" ] && . "$MODDIR/logger.sh"
 
-_log()  { log -p i -t "$LOG_TAG" "$1" 2>/dev/null || true; }
-
+gu_log "Service" "Waiting for sys.boot_completed"
 until [ "$(getprop sys.boot_completed)" = "1" ]; do
     sleep 2
 done
 
-_log "service.sh: boot complete. Lightweight mode active (no sysfs tuning)."
+if [ -x "$MODDIR/gu_controller" ]; then
+    if ! pgrep -x "gu_controller" >/dev/null 2>&1; then
+        "$MODDIR/gu_controller" </dev/null >/dev/null 2>&1 &
+        gu_log "Service" "Started gu_controller daemon (pid=$!)"
+    else
+        gu_log "Service" "gu_controller already running"
+    fi
+else
+    gu_log "Service" "ERROR: gu_controller binary missing or not executable"
+fi
 
 exit 0

@@ -1,7 +1,12 @@
 #!/system/bin/sh
 MODDIR=${0%/*}
-LOG_TAG="GameUnlocker/PostFS"
-_log() { log -p i -t "$LOG_TAG" "$1" 2>/dev/null || true; }
-_log "post-fs-data: starting (pid=$$)"
+[ -f "$MODDIR/logger.sh" ] && . "$MODDIR/logger.sh"
+
+gu_init_logs
 rm -f "$MODDIR/auth_token" 2>/dev/null
-_log "post-fs-data: completed"
+
+MOD_VER=$(grep '^version=' "$MODDIR/module.prop" 2>/dev/null | cut -d= -f2-)
+gu_log "PostFS" "Session started (version=${MOD_VER:-unknown}, pid=$$)"
+gu_log "PostFS" "Device=$(getprop ro.product.brand) $(getprop ro.product.model) Android=$(getprop ro.build.version.release) ABI=$(getprop ro.product.cpu.abi)"
+gu_log "PostFS" "SELinux=$(getenforce 2>/dev/null || echo Unknown)"
+gu_log "PostFS" "post-fs-data completed"

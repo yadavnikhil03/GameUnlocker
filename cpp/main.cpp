@@ -4,6 +4,7 @@
 #include "Spoofer.hpp"
 #include "HookManager.hpp"
 #include "SysPropHook.hpp"
+#include "CpuInfoHook.hpp"
 #include "Companion.hpp"
 #include "logger.hpp"
 #include "raii.hpp"
@@ -14,7 +15,7 @@
 
 static void connectDaemon() {
 
-    int sock = socket(AF_UNIX, SOCK_STREAM, 0);
+    int sock = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
     if (sock < 0) return;
     struct sockaddr_un addr;
     memset(&addr, 0, sizeof(addr));
@@ -51,6 +52,10 @@ public:
 
     void preAppSpecialize(zygisk::AppSpecializeArgs* args) override {
         if (!api_ || !env_ || !args) return;
+        if (args->is_child_zygote && *args->is_child_zygote == JNI_TRUE) {
+            api_->setOption(zygisk::Option::DLCLOSE_MODULE_LIBRARY);
+            return;
+        }
         Context ctx(api_, env_);
         if (!ConfigManager::globalInit(ctx)) {
             api_->setOption(zygisk::Option::DLCLOSE_MODULE_LIBRARY);
@@ -87,26 +92,25 @@ public:
              cpuSpoofApp ? 1 : 0);
         isTargetApp_ = true;
         CompanionManager companion(ctx);
-        if (companion.whitelistDaemon(getuid())) {
-            LOGI("AppLifecycle: Whitelisted app uid %d for performance daemon", getuid());
+        if (args->uid >= 0) {
+            uid_t targetUid = static_cast<uid_t>(args->uid);
+            if (companion.whitelistDaemon(targetUid)) {
+                LOGI("AppLifecycle: Whitelisted app uid %u for performance daemon",
+                     static_cast<unsigned>(targetUid));
+            }
         }
         if (cpuSpoofApp) {
-
-            std::string modPath = companion.resolveModulePath();
-
-            std::string hardware = "Qualcomm";
-            if (profileOpt.has_value() && !profileOpt.value().hardware.empty()) {
-                hardware = profileOpt.value().hardware;
-            }
-            if (!modPath.empty()) {
-                if (companion.mountCpuInfo(modPath, hardware)) {
-                    LOGI("AppLifecycle: CPU spoof mount requested for '%s'", pkgStr.c_str());
-                } else {
-                    LOGW("AppLifecycle: CPU spoof mount FAILED for '%s'", pkgStr.c_str());
+            std::string hardware = "Qualcomm Technologies, Inc SM8650";
+            if (profileOpt.has_value()) {
+                if (!profileOpt.value().hardware.empty() && profileOpt.value().hardware != "qcom") {
+                    hardware = profileOpt.value().hardware;
+                } else if (!profileOpt.value().soc_model.empty()) {
+                    hardware = "Qualcomm Technologies, Inc " + profileOpt.value().soc_model;
                 }
-            } else {
-                LOGW("AppLifecycle: Could not resolve module path for CPU spoof");
             }
+            CpuInfoHook::setConfig(true, hardware);
+        } else {
+            CpuInfoHook::setConfig(false, "");
         }
         SysPropHook::setProfile(profileOpt, cpuSpoofApp && !profileOpt.has_value());
         HookManager hookManager(ctx);

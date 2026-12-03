@@ -1,14 +1,41 @@
-# Gradle
-.gradle
+# Build and packaging outputs
 /build/
-!gradle/wrapper/gradle-wrapper.jar
-!**/src/main/**/build/
-!**/src/test/**/build/
+/build_*/
+/zygisk/
+gu_controller_arm64
+gu_controller_armv7
+jq_arm64
+jq_armv7
+*.zip
+*.apk
+release_msg.txt
 
-# IDE
-.idea/
-*.iml
+# Secrets, keys, tokens, and runtime logs
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+.env
+.env.*
+auth_token
 local.properties
+logs/
+*.log
 
-# Build
-/app/build/
+# IDE and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Agent instructions, skills, and local workspace files
+.agents/
+.claude/
+.cursor/
+.gemini/
+AGENTS.md
+CLAUDE.md
+GEMINI.md

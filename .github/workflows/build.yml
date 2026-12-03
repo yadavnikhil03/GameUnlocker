@@ -7,8 +7,11 @@ on:
       - 'cpp/**'
       - 'common/**'
       - 'webroot/**'
+      - 'customize.sh'
+      - 'uninstall.sh'
       - 'module.prop'
       - 'release.json'
+      - 'changelog.md'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 
@@ -25,26 +28,20 @@ jobs:
     - name: Extract Metadata
       id: metadata
       run: |
-        # Read from release.json 
         VERSION=$(jq -r '.version' release.json)
-        VERSION_CODE=$(jq -r '.versionCode' release.json)
-        COMMIT_MSG=$(git log -1 --pretty=%B)
-
-        echo "tag=$VERSION" >> $GITHUB_OUTPUT
+        echo "version=$VERSION" >> $GITHUB_OUTPUT
         echo "filename=GameUnlocker_$VERSION.zip" >> $GITHUB_OUTPUT
-        
-        # Simple changelog from commit
-        echo "$COMMIT_MSG" > release_msg.txt
-        echo "" >> release_msg.txt
-        echo "---" >> release_msg.txt
-        echo "📥 **Downloads for this release:** [![Downloads](https://img.shields.io/github/downloads/yadavnikhil03/GameUnlocker/$VERSION/total?style=flat&color=orange)](https://github.com/yadavnikhil03/GameUnlocker/releases/tag/$VERSION)" >> release_msg.txt
-        echo "body_file=release_msg.txt" >> $GITHUB_OUTPUT
 
     - name: Set up Android NDK
       uses: nttld/setup-ndk@v1
       id: setup-ndk
       with:
-        ndk-version: r25c
+        ndk-version: r27c
+
+    - name: Setup CMake
+      uses: jwlawson/actions-setup-cmake@v1.14
+      with:
+        cmake-version: '3.22.x'
 
     - name: Build Zygisk Libraries (armeabi-v7a)
       run: |
@@ -86,47 +83,32 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
 
-    - name: Setup Gradle
-      uses: gradle/actions/setup-gradle@v3
-      with:
-        gradle-version: '8.5'
-
-    - name: Build Companion App
-      run: |
-        gradle assembleRelease
-        cp app/build/outputs/apk/release/app-release.apk GameUnlockerApp.apk
-
     - name: Package Magisk Module
       run: |
-        zip -r9 ${{ steps.metadata.outputs.filename }} \
+        zip -r9 GameUnlocker-unsigned.zip \
           META-INF \
           common \
           zygisk \
           customize.sh \
+          uninstall.sh \
           module.prop \
           README.md \
+          LICENSE \
+          THIRD_PARTY_NOTICES.md \
           webroot \
           release.json \
-          GameUnlockerApp.apk \
           gu_controller_armv7 \
           gu_controller_arm64 \
           jq_arm64 \
           jq_armv7
 
-    - name: Check for Edit and Append Footer
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    - name: Sign Module ZIP
       run: |
-        TAG="${{ steps.metadata.outputs.tag }}"
-        BODY_FILE="${{ steps.metadata.outputs.body_file }}"
-
-        # If release already exists, we will update it cleanly without spam
-        if gh release view "$TAG" > /dev/null 2>&1; then
-          NOW_DATE=$(date +'%Y-%m-%d')
-          NOW_TIME=$(date +'%H:%M:%S')
-          echo "" >> "$BODY_FILE"
-          echo "- Edited: Date: $NOW_DATE Time: $NOW_TIME" >> "$BODY_FILE"
-        fi
+        RANDOM_PASS=$(openssl rand -base64 24)
+        keytool -genkey -v -keystore release.jks -alias module_key -keyalg RSA -keysize 2048 -validity 10000 -storepass "$RANDOM_PASS" -keypass "$RANDOM_PASS" -dname "CN=GameUnlocker, OU=Dev, O=yadavnikhil03, L=Global, S=Global, C=US"
+        jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 -keystore release.jks -storepass "$RANDOM_PASS" -keypass "$RANDOM_PASS" GameUnlocker-unsigned.zip module_key
+        jarsigner -verify -verbose -certs GameUnlocker-unsigned.zip
+        mv GameUnlocker-unsigned.zip "${{ steps.metadata.outputs.filename }}"
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
@@ -134,14 +116,14 @@ jobs:
         name: GameUnlocker_Artifact
         path: ${{ steps.metadata.outputs.filename }}
 
-    - name: Upload to GitHub Release
+    - name: Save Draft Release (Not Public)
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: ${{ steps.metadata.outputs.tag }}
-        name: GameUnlocker ${{ steps.metadata.outputs.tag }}
-        body_path: ${{ steps.metadata.outputs.body_file }}
+        tag_name: ${{ steps.metadata.outputs.version }}
+        name: "GameUnlocker ${{ steps.metadata.outputs.version }}"
+        body_path: changelog.md
         files: ${{ steps.metadata.outputs.filename }}
-        draft: false
+        draft: true
         prerelease: true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

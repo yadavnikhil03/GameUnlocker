@@ -1,9 +1,9 @@
 id=Game-Unlocker
 name=Game Unlocker (Zygisk)
-version=v2.3.0
+version=v2.3.0-beta.1
 versionCode=230
 author=yadavnikhil03 @github
-description=Zygisk module for Magisk/KSU/APatch. Unlocks 60/90/120/144 FPS via safe per-app spoofing, GPU/CPU performance engine, dynamic thermal management, and optional LSPosed framework integration.
+description=Zygisk module for Magisk/KSU/APatch. Unlocks higher FPS via per-app device, GPU, and CPU spoofing with reversible performance daemon and WebUI.
 updateJson=https://raw.githubusercontent.com/yadavnikhil03/GameUnlocker/main/release.json
 support=https://github.com/yadavnikhil03/GameUnlocker/issues
 zygisk=true

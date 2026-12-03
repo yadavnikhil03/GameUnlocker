@@ -1,0 +1,398 @@
+{
+  "profiles": {
+    "SAMSUNG_S24_ULTRA": {
+      "MANUFACTURER": "Samsung",
+      "BRAND": "samsung",
+      "BRAND_FOR_DEVICE": "samsung",
+      "MODEL": "SM-S928B",
+      "DEVICE": "e3q",
+      "PRODUCT": "e3qxxx",
+      "FINGERPRINT": "samsung/e3qxxx/e3q:16/BP4A.251205.006/S928BXXU5DZDP:user/release-keys",
+      "BOARD": "pineapple",
+      "HARDWARE": "qcom",
+      "GL_VENDOR": "Qualcomm",
+      "GL_RENDERER": "Adreno (TM) 750",
+      "SOC_MODEL": "SM8650",
+      "SOC_MANUFACTURER": "Qualcomm",
+      "SOC_ID": "519",
+      "ANDROID_VERSION": "16",
+      "SECURITY_PATCH": "2026-04-05"
+    },
+    "SAMSUNG_S25_ULTRA": {
+      "MANUFACTURER": "Samsung",
+      "BRAND": "samsung",
+      "BRAND_FOR_DEVICE": "samsung",
+      "MODEL": "SM-S938B",
+      "DEVICE": "pa3q",
+      "PRODUCT": "pa3qxxx",
+      "FINGERPRINT": "samsung/pa3qxxx/pa3q:16/BP4A.251205.006/S938BXXUACZF1:user/release-keys",
+      "BOARD": "sun",
+      "HARDWARE": "qcom",
+      "GL_VENDOR": "Qualcomm",
+      "GL_RENDERER": "Adreno (TM) 830",
+      "SOC_MODEL": "SM8750",
+      "SOC_MANUFACTURER": "Qualcomm",
+      "SOC_ID": "618",
+      "ANDROID_VERSION": "16",
+      "SECURITY_PATCH": "2026-06-05"
+    },
+    "REDMAGIC_9_PRO": {
+      "BRAND": "nubia",
+      "BRAND_FOR_DEVICE": "nubia",
+      "DEVICE": "NX769J",
+      "MANUFACTURER": "ZTE",
+      "MODEL": "NX769J",
+      "FINGERPRINT": "nubia/NX769J/NX769J:15/AQ3A.240812.002/20250501.120000:user/release-keys",
+      "PRODUCT": "NX769J",
+      "BOARD": "pineapple",
+      "HARDWARE": "qcom",
+      "GL_VENDOR": "Qualcomm",
+      "GL_RENDERER": "Adreno (TM) 750",
+      "SOC_MODEL": "SM8650",
+      "SOC_MANUFACTURER": "Qualcomm",
+      "SOC_ID": "519",
+      "ANDROID_VERSION": "15",
+      "SECURITY_PATCH": "2025-05-01"
+    },
+    "XIAOMI_11T_PRO": {
+      "BRAND": "Xiaomi",
+      "DEVICE": "vili",
+      "MANUFACTURER": "Xiaomi",
+      "MODEL": "2107113SG",
+      "FINGERPRINT": "Xiaomi/vili_eea/vili:14/UKQ1.231207.002/OS1.0.27.0.UKDEUXM:user/release-keys",
+      "PRODUCT": "vili_eea",
+      "BOARD": "lahaina",
+      "HARDWARE": "qcom",
+      "GL_VENDOR": "Qualcomm",
+      "GL_RENDERER": "Adreno (TM) 660",
+      "SOC_MODEL": "SM8350",
+      "SOC_MANUFACTURER": "Qualcomm",
+      "SOC_ID": "415",
+      "ANDROID_VERSION": "14",
+      "SECURITY_PATCH": "2025-11-01"
+    },
+    "PIXEL_9_PRO": {
+      "BRAND": "google",
+      "DEVICE": "caiman",
+      "MANUFACTURER": "Google",
+      "MODEL": "Pixel 9 Pro",
+      "FINGERPRINT": "google/caiman/caiman:16/CP1A.260405.005/15001963:user/release-keys",
+      "PRODUCT": "caiman",
+      "BOARD": "caiman",
+      "HARDWARE": "caiman",
+      "GL_VENDOR": "ARM",
+      "GL_RENDERER": "Mali-G715 MC7",
+      "SOC_MODEL": "Tensor G4",
+      "SOC_MANUFACTURER": "Google",
+      "SOC_ID": "",
+      "ANDROID_VERSION": "16",
+      "SECURITY_PATCH": "2026-04-05"
+    },
+    "PACKAGES_THISDEVICE": {
+      "GL_VENDOR": "Qualcomm",
+      "GL_RENDERER": "Adreno (TM) 750"
+    }
+  },
+  "routing_rules": [
+    {
+      "type": "exact",
+      "pattern": "com.tencent.ig",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.pubg.imobile",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.tencent.iglite",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.pubg.krmobile",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.vng.pubgmobile",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.rekoo.pubgm",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.tencent.tmgp.pubgmhd",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.riotgames.league.wildrift",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.riotgames.league.wildrifttw",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.riotgames.league.wildriftvn",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.riotgames.valormobile",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.tencent.tmgp.codev",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.mobile.legends",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.supercell.brawlstars",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.blizzard.diablo.immortal",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.netease.newspike",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.activision.callofduty.warzone",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.activision.callofduty.shooter",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.garena.game.codm",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.tencent.tmgp.kr.codm",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.vng.codmvn",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.gamedevltd.destinywarfare",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.pikpok.dr2.play",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.CarXTech.highWay",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.nekki.shadowfight3",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.nekki.shadowfightarena",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.gameloft.android.ANMP.GloftA8HM",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.nekki.shadowfight",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.ea.game.nfs14_row",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.ea.games.r3_row",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.supercell.squad",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.blitzteam.battleprime",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.tencent.tmgp.gnyx",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.garena.game.df",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.levelinfinite.hotta.gp",
+      "profile": "XIAOMI_11T_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.supercell.clashofclans",
+      "profile": "XIAOMI_11T_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.vng.mlbbvn",
+      "profile": "XIAOMI_11T_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.kakaogames.ares",
+      "profile": "PIXEL_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.miHoYo.GenshinImpact",
+      "profile": "PIXEL_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.pearlabyss.blackdesertm.gl",
+      "profile": "PIXEL_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.miHoYo.Yuanshen",
+      "profile": "PIXEL_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.dts.freefireth",
+      "profile": "PIXEL_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.dts.freefiremax",
+      "profile": "PIXEL_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.nintendo.zaka",
+      "profile": "PIXEL_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.ea.gp.fifamobile",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.tencent.tmgp.cf",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.HoYoverse.hkrpgoversea",
+      "profile": "PIXEL_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.miHoYo.hkrpg",
+      "profile": "PIXEL_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.tencent.tmgp.sgame",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.levelinfinite.sgame",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    }
+  ]
+}

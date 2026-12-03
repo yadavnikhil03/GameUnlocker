@@ -2,10 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Game Unlocker</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
   --bg:#0f0f0f;--surface:#1a1a1a;--surface2:#232323;--border:#2a2a2a;
@@ -13,37 +12,32 @@
   --green:#22c55e;--red:#ef4444;--yellow:#f59e0b;
   --radius:14px;--radius-sm:8px;
 }
-body{background:var(--bg);color:var(--text);font-family:'Inter',-apple-system,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;padding-bottom:100px;min-height:100vh}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;padding-top:env(safe-area-inset-top,var(--window-inset-top,0px));padding-bottom:calc(100px + env(safe-area-inset-bottom,var(--window-inset-bottom,0px)));min-height:100vh}
 .container{max-width:640px;margin:0 auto;padding:0 16px}
 
-/* ── Header ── */
 .header{padding:20px 0 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);margin-bottom:8px}
 .header-icon{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;flex-shrink:0}
 .header-icon svg{width:20px;height:20px;fill:#fff}
 .header-text h1{font-size:18px;font-weight:700;letter-spacing:-0.3px}
 .header-text p{font-size:12px;color:var(--muted);margin-top:1px}
 
-/* ── Tabs ── */
 .tabs{display:flex;gap:2px;background:var(--surface);border-radius:12px;padding:4px;margin:16px 0}
 .tab{flex:1;text-align:center;padding:9px 6px;border-radius:9px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;transition:all .2s;border:none;background:transparent}
 .tab.active{background:var(--surface2);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.4)}
 
-/* ── Section ── */
 .section{display:none;padding-top:4px}
 .section.active{display:block}
 .section-title{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:20px 0 10px}
 
-/* ── Cards ── */
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:10px;transition:border-color .2s}
 .card:hover{border-color:var(--accent)}
 .card-row{display:flex;align-items:center;gap:12px}
-.card-icon{width:42px;height:42px;border-radius:10px;background:var(--surface2);display:grid;place-items:center;flex-shrink:0;font-size:18px}
+.card-icon{width:42px;height:42px;border-radius:10px;background:var(--surface2);display:grid;place-items:center;flex-shrink:0;font-size:13px;font-weight:700;color:var(--accent)}
 .card-info{flex:1;min-width:0}
 .card-name{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card-sub{font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card-actions{display:flex;gap:6px;flex-shrink:0}
 
-/* ── Buttons ── */
 .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:var(--radius-sm);font-size:14px;font-weight:500;cursor:pointer;border:none;transition:all .2s;white-space:nowrap}
 .btn-primary{background:var(--accent);color:#fff}
 .btn-primary:hover{background:#4a5dd4;transform:translateY(-1px)}
@@ -58,7 +52,6 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',-apple-system,sa
 .btn-icon svg{width:17px;height:17px}
 .btn-full{width:100%;justify-content:center}
 
-/* ── Dashboard stats ── */
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
 .stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;text-align:center}
 .stat-val{font-size:22px;font-weight:700;color:var(--accent)}
@@ -68,13 +61,11 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',-apple-system,sa
 .device-card .dc-sub{font-size:12px;color:var(--muted);margin-top:3px}
 .device-card .dc-soc{display:inline-flex;align-items:center;gap:6px;background:rgba(92,110,230,.2);border-radius:6px;padding:4px 10px;font-size:12px;margin-top:10px;font-weight:500}
 
-/* ── Badge ── */
 .badge{font-size:11px;font-weight:600;padding:3px 9px;border-radius:9999px;white-space:nowrap}
 .badge-green{background:rgba(34,197,94,.15);color:var(--green);border:1px solid rgba(34,197,94,.25)}
 .badge-accent{background:rgba(92,110,230,.15);color:var(--accent);border:1px solid rgba(92,110,230,.25)}
 .badge-muted{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
 
-/* ── Form ── */
 .form-group{margin-bottom:14px}
 .form-label{font-size:12px;font-weight:500;color:var(--muted);display:block;margin-bottom:6px}
 .form-input{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-size:15px;padding:12px 14px;border-radius:var(--radius-sm);outline:none;font-family:inherit;transition:border-color .2s}
@@ -82,12 +73,10 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',-apple-system,sa
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 select.form-input{appearance:none;-webkit-appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238a8a8a' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px;background-color:var(--surface2)}
 
-/* ── Search ── */
 .search-wrap{position:relative;margin-bottom:10px}
 .search-wrap svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--muted);pointer-events:none}
 .search-wrap .form-input{padding-left:38px}
 
-/* ── App list ── */
 .app-list{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);max-height:360px;overflow-y:auto}
 .app-list::-webkit-scrollbar{width:4px}
 .app-list::-webkit-scrollbar-thumb{background:#444;border-radius:4px}
@@ -95,33 +84,27 @@ select.form-input{appearance:none;-webkit-appearance:none;cursor:pointer;backgro
 .app-item:last-child{border-bottom:none}
 .app-item:hover,.app-item.selected{background:rgba(92,110,230,.1)}
 .app-item.selected .app-pkg{color:var(--accent)}
-.app-item-icon{width:36px;height:36px;border-radius:9px;background:var(--surface2);display:grid;place-items:center;font-size:16px;flex-shrink:0}
+.app-item-icon{width:36px;height:36px;border-radius:9px;background:var(--surface2);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--accent);flex-shrink:0}
 .app-item-info{flex:1;min-width:0}
 .app-item-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .app-pkg{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 
-/* ── Profile chip ── */
 .profile-chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:9999px;padding:5px 12px;font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;user-select:none}
 .profile-chip:hover,.profile-chip.selected{background:rgba(92,110,230,.15);border-color:var(--accent);color:var(--accent)}
 .profile-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 
-/* ── Toast ── */
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:11px 20px;border-radius:12px;font-size:14px;font-weight:500;opacity:0;transition:all .3s;z-index:999;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,.5)}
 #toast.show{transform:translateX(-50%) translateY(0);opacity:1}
 #toast.success{border-color:rgba(34,197,94,.4);color:var(--green)}
 #toast.error{border-color:rgba(239,68,68,.4);color:var(--red)}
 
-/* ── Loader ── */
 .loader{width:18px;height:18px;border:2px solid rgba(255,255,255,.15);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite;display:inline-block}
 @keyframes spin{to{transform:rotate(360deg)}}
 .center-loader{display:flex;align-items:center;justify-content:center;gap:10px;padding:32px;color:var(--muted)}
 
-/* ── Empty ── */
 .empty{text-align:center;padding:36px 16px;color:var(--muted);border:2px dashed var(--border);border-radius:var(--radius)}
-.empty-icon{font-size:36px;margin-bottom:10px}
 .empty p{font-size:14px}
 
-/* ── Modal / sheet ── */
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:none;align-items:flex-end}
 .overlay.active{display:flex}
 .sheet{background:var(--surface);border-radius:20px 20px 0 0;padding:20px 16px;width:100%;max-height:90vh;overflow-y:auto;animation:slideUp .25s ease}
@@ -129,28 +112,32 @@ select.form-input{appearance:none;-webkit-appearance:none;cursor:pointer;backgro
 .sheet-handle{width:36px;height:4px;background:var(--border);border-radius:9999px;margin:0 auto 16px}
 .sheet-title{font-size:17px;font-weight:700;margin-bottom:16px}
 
-/* ── Divider ── */
 .divider{border:none;border-top:1px solid var(--border);margin:20px 0}
 
-/* ── Log ── */
-.log-box{background:#0a0a0a;border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;font-family:monospace;font-size:12px;line-height:1.7;color:#c7c7c7;max-height:360px;overflow-y:auto;white-space:pre-wrap;word-break:break-all}
+.log-box{background:#0a0a0a;border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;font-family:monospace;font-size:12px;line-height:1.65;color:#c7c7c7;max-height:400px;overflow-y:auto}
+.log-line{white-space:pre-wrap;word-break:break-all;padding:1px 0}
+.log-line.accent{color:var(--accent)}
+.log-line.ok{color:var(--green)}
+.log-line.warn{color:var(--yellow)}
+.log-line.err{color:var(--red)}
+.log-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.log-toolbar .form-input{flex:1 1 160px;padding:8px 12px;font-size:13px}
+.log-sources{display:flex;gap:6px;margin-top:8px}
 </style>
 </head>
 <body>
 <div class="container">
 
-  <!-- Header -->
   <div class="header">
     <div class="header-icon">
       <svg viewBox="0 0 24 24"><path d="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5S14.67 12 15.5 12s1.5.67 1.5 1.5S16.33 15 15.5 15zm3-3c-.83 0-1.5-.67-1.5-1.5S17.67 10 18.5 10s1.5.67 1.5 1.5S19.33 12 18.5 12z"/></svg>
     </div>
     <div class="header-text">
       <h1>Game Unlocker</h1>
-      <p>Per-app device &amp; GPU spoofing · Zygisk</p>
+      <p>Per-app device &amp; GPU spoofing</p>
     </div>
   </div>
 
-  <!-- Tabs -->
   <div class="tabs">
     <button class="tab active" onclick="switchTab('dashboard')">Dashboard</button>
     <button class="tab" onclick="switchTab('games')">Games</button>
@@ -158,7 +145,6 @@ select.form-input{appearance:none;-webkit-appearance:none;cursor:pointer;backgro
     <button class="tab" onclick="switchTab('logs')">Logs</button>
   </div>
 
-  <!-- ═══════════════════════════════════════ DASHBOARD ═══════ -->
   <div class="section active" id="tab-dashboard">
     <div class="device-card" id="dc-card">
       <div class="dc-model" id="dc-model">Loading…</div>
@@ -176,34 +162,33 @@ select.form-input{appearance:none;-webkit-appearance:none;cursor:pointer;backgro
     <div class="section-title">Quick Actions</div>
     <div class="card" style="cursor:pointer" onclick="switchTab('games');openAddGame()">
       <div class="card-row">
-        <div class="card-icon">➕</div>
+        <div class="card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></div>
         <div class="card-info"><div class="card-name">Add a Game</div><div class="card-sub">Pick an app and assign a spoof profile</div></div>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--muted)"><path d="m9 18 6-6-6-6"/></svg>
       </div>
     </div>
     <div class="card" style="cursor:pointer" onclick="switchTab('logs');loadLogs()">
       <div class="card-row">
-        <div class="card-icon">🔍</div>
+        <div class="card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg></div>
         <div class="card-info"><div class="card-name">View Logs</div><div class="card-sub">Check if hooks are firing for your games</div></div>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--muted)"><path d="m9 18 6-6-6-6"/></svg>
       </div>
     </div>
     <div class="card" style="cursor:pointer" onclick="backupConfig()">
       <div class="card-row">
-        <div class="card-icon">💾</div>
-        <div class="card-info"><div class="card-name">Backup Config</div><div class="card-sub">Save your configuration to a file</div></div>
+        <div class="card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg></div>
+        <div class="card-info"><div class="card-name">Backup Config</div><div class="card-sub">Export your configuration as JSON</div></div>
       </div>
     </div>
     <div class="card" style="cursor:pointer" onclick="document.getElementById('restore-file').click()">
       <div class="card-row">
-        <div class="card-icon">📂</div>
-        <div class="card-info"><div class="card-name">Restore Config</div><div class="card-sub">Load configuration from a file</div></div>
+        <div class="card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/></svg></div>
+        <div class="card-info"><div class="card-name">Restore Config</div><div class="card-sub">Import configuration from a JSON file</div></div>
         <input type="file" id="restore-file" style="display:none" accept=".json" onchange="restoreConfig(event)">
       </div>
     </div>
   </div>
 
-  <!-- ═══════════════════════════════════════ GAMES ══════════ -->
   <div class="section" id="tab-games">
     <button class="btn btn-primary btn-full" style="margin-top:4px" id="btn-add-game" onclick="openAddGame()">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
@@ -211,9 +196,10 @@ select.form-input{appearance:none;-webkit-appearance:none;cursor:pointer;backgro
     </button>
     <div class="section-title">Configured Games <span id="games-count" style="color:var(--accent)"></span></div>
     <div id="games-list"><div class="center-loader"><div class="loader"></div>Loading games…</div></div>
+    <div class="section-title">CPU Spoof &amp; App Blacklist</div>
+    <div id="cpu-spoof-section"></div>
   </div>
 
-  <!-- ═══════════════════════════════════════ PROFILES ══════ -->
   <div class="section" id="tab-profiles">
     <button class="btn btn-primary btn-full" style="margin-top:4px" onclick="openAddProfile()">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
@@ -227,20 +213,28 @@ select.form-input{appearance:none;-webkit-appearance:none;cursor:pointer;backgro
     <div id="profiles-list"><div class="center-loader"><div class="loader"></div>Loading profiles…</div></div>
   </div>
 
-  <!-- ═══════════════════════════════════════ LOGS ══════════ -->
   <div class="section" id="tab-logs">
-    <button class="btn btn-ghost btn-full" style="margin-top:4px" onclick="loadLogs()">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35a7.95 7.95 0 0 0-6.48-2.31c-3.67.37-6.69 3.35-7.1 7.02C3.52 15.91 7.27 20 12 20a7.98 7.98 0 0 0 7.95-7.18c.04-.6-.47-1.1-1.07-1.1H18c-.55 0-1 .41-1.05.95A5.995 5.995 0 0 1 6.27 13c-.52-1.47-.53-3.13.07-4.64C7.43 5.25 10.27 4 12 4c1.66 0 3.14.69 4.22 1.78l-1.51 1.51A1 1 0 0 0 15.48 9H19c.55 0 1-.45 1-1V4.52a1 1 0 0 0-1.71-.71l-1.64 1.54z"/></svg>
-      Refresh Logs
-    </button>
-    <div class="section-title">Recent GameUnlocker Logcat</div>
-    <div id="log-area"><div class="empty"><div class="empty-icon">📋</div><p>Tap Refresh Logs to load logcat output</p></div></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px">
+      <div class="log-sources" style="margin-top:0">
+        <button class="btn btn-sm btn-primary" id="log-src-session" onclick="setLogSource('session')">Session</button>
+        <button class="btn btn-sm btn-ghost" id="log-src-logcat" onclick="setLogSource('logcat')">Logcat</button>
+        <button class="btn btn-sm btn-ghost" id="log-src-prev" onclick="setLogSource('prev')">Prev Boot</button>
+      </div>
+      <span class="badge badge-muted" id="daemon-status-badge">Daemon: ?</span>
+    </div>
+    <div class="log-toolbar">
+      <input class="form-input" id="log-filter" type="search" placeholder="Filter logs…" oninput="renderLogLines()" autocomplete="off">
+      <button class="btn btn-ghost btn-sm" onclick="loadLogs()">Refresh</button>
+      <button class="btn btn-ghost btn-sm" onclick="copyLogs()">Copy</button>
+      <button class="btn btn-ghost btn-sm" onclick="saveLogs()">Save</button>
+      <button class="btn btn-danger btn-sm" onclick="clearLogs()">Clear</button>
+    </div>
+    <div id="log-area"><div class="empty"><p>Tap Refresh to load session and logcat output</p></div></div>
   </div>
 </div>
 
-<!-- ═══════════ OVERLAY: Add Game ══════════════════════════ -->
 <div class="overlay" id="overlay-add-game" onclick="closeOverlay('overlay-add-game')">
-  <div class="sheet" onclick.stop="" onclick="event.stopPropagation()">
+  <div class="sheet" onclick="event.stopPropagation()">
     <div class="sheet-handle"></div>
     <div class="sheet-title">Add Game</div>
 
@@ -355,40 +349,88 @@ const IS_KSU = !!(window.ksu && typeof window.ksu.exec === 'function');
 
 const urlParams = new URLSearchParams(window.location.search);
 const token = urlParams.get('token') || sessionStorage.getItem('gu_token') || '';
-if (token) sessionStorage.setItem('gu_token', token);
-const API = 'cgi-bin/api.sh?' + (token ? 'token=' + token + '&' : '');
+if (token) {
+  sessionStorage.setItem('gu_token', token);
+  if (urlParams.has('token') && window.history && window.history.replaceState) {
+    window.history.replaceState({}, '', window.location.pathname);
+  }
+}
+const API = 'cgi-bin/api.sh?' + (token ? 'token=' + encodeURIComponent(token) + '&' : '');
+const MUTATING_ACTIONS = new Set([
+  'add_game', 'remove_game', 'toggle_cpu_list', 'add_profile',
+  'delete_profile', 'upload_config', 'update_cloud_profiles',
+  'backup_config', 'save_logs', 'clear_logs'
+]);
 
 let config = null;
 let allApps = [];
 let selectedProfile = null;
 let appsLoaded = false;
 let appsPolling = null;
+let ksuCbSeq = 0;
+let logData = { session: '', logcat: '', prev: '', daemon_pid: '' };
+let activeLogSource = 'session';
 
-// ── KSU exec helper ─────────────────────────────────────────
-async function ksuExec(cmd) {
-  const result = await ksu.exec(cmd);
+const PKG_RE = /^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z0-9_]+)+$/;
+const PROFILE_RE = /^[A-Z][A-Z0-9_]*$/;
 
-  if (typeof result === 'string') {
-    return result.trim();
+function escapeHtml(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function toBase64Utf8(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) {
+    bin += String.fromCharCode(bytes[i]);
   }
+  return btoa(bin);
+}
 
-  if (result && typeof result === 'object') {
-    const errno = result.errno;
-    const stdout = result.stdout || '';
-    const stderr = result.stderr || '';
+// ── KSU exec helper (supports both 3-arg callback bridge & 1-arg Promise) ──
+function ksuExec(cmd) {
+  return new Promise((resolve, reject) => {
+    try {
+      if (ksu.exec.length === 1) {
+        Promise.resolve(ksu.exec(cmd)).then(res => {
+          if (typeof res === 'string') return resolve(res.trim());
+          if (res && typeof res === 'object') {
+            if (res.errno !== 0) {
+              return reject(new Error(res.stderr || ('Command failed (exit ' + res.errno + ')')));
+            }
+            return resolve((res.stdout || '').trim());
+          }
+          reject(new Error('Unexpected ksu.exec result: ' + String(res)));
+        }).catch(reject);
+        return;
+      }
 
-    if (errno !== 0) {
-      throw new Error(
-        stderr || 'Command failed (exit ' + errno + ')'
-      );
+      const cbName = '__gu_ksu_cb_' + (++ksuCbSeq) + '_' + Date.now();
+      const timer = setTimeout(() => {
+        delete window[cbName];
+        reject(new Error('Command timed out'));
+      }, 20000);
+
+      window[cbName] = (errno, stdout, stderr) => {
+        clearTimeout(timer);
+        delete window[cbName];
+        if (Number(errno) !== 0) {
+          reject(new Error(stderr || ('Command failed (exit ' + errno + ')')));
+        } else {
+          resolve(String(stdout || '').trim());
+        }
+      };
+
+      ksu.exec(cmd, '{}', cbName);
+    } catch (e) {
+      reject(e);
     }
-
-    return stdout.trim();
-  }
-
-  throw new Error(
-    'Unexpected ksu.exec result: ' + String(result)
-  );
+  });
 }
 
 // ── Dual-mode API caller ────────────────────────────────────
@@ -396,19 +438,35 @@ async function callAPI(action, params = {}, postBody = null) {
   if (IS_KSU) {
     return await callKSU(action, params, postBody);
   }
-  // Browser/httpd CGI mode
-  let url = `${API}action=${action}`;
+  let url = `${API}action=${encodeURIComponent(action)}`;
   for (const [k, v] of Object.entries(params)) {
-    url += `&${k}=${encodeURIComponent(v)}`;
+    url += `&${encodeURIComponent(k)}=${encodeURIComponent(v)}`;
   }
   const opts = {};
   if (postBody) {
     opts.method = 'POST';
     opts.body = typeof postBody === 'string' ? postBody : JSON.stringify(postBody);
     opts.headers = { 'Content-Type': 'application/json' };
+  } else if (MUTATING_ACTIONS.has(action)) {
+    opts.method = 'POST';
   }
   const r = await fetch(url, opts);
   return await r.json();
+}
+
+async function ksuJqUpdate(jqCmd, failMsg) {
+  const out = await ksuExec(`
+    TMP=$(mktemp)
+    if ${jqCmd} > "$TMP" && [ -s "$TMP" ]; then
+      mv "$TMP" "${CONFIG_FILE}"
+      chmod 0644 "${CONFIG_FILE}"
+      echo '{"success": true}'
+    else
+      rm -f "$TMP"
+      echo '{"success": false, "error": "${failMsg}"}'
+    fi
+  `);
+  return JSON.parse(out);
 }
 
 async function callKSU(action, params, postBody) {
@@ -427,7 +485,7 @@ async function callKSU(action, params, postBody) {
       SOC=$(getprop ro.soc.model)
       [ -z "$SOC" ] && SOC=$(getprop ro.board.platform)
       ACTIVE_GAMES=$(${JQ} -r '[.routing_rules[].pattern] | length' "${CONFIG_FILE}" 2>/dev/null || echo "0")
-      echo "{\\"success\\": true, \\"model\\": \\"$MODEL\\", \\"brand\\": \\"$BRAND\\", \\"android\\": \\"$ANDROID\\", \\"soc\\": \\"$SOC\\", \\"active_games\\": $ACTIVE_GAMES}"
+      ${JQ} -n --arg model "$MODEL" --arg brand "$BRAND" --arg android "$ANDROID" --arg soc "$SOC" --argjson active_games "\${ACTIVE_GAMES:-0}" '{success:true,model:$model,brand:$brand,android:$android,soc:$soc,active_games:$active_games}'
     `);
     return JSON.parse(out);
   }
@@ -438,85 +496,83 @@ async function callKSU(action, params, postBody) {
   }
 
   if (action === 'add_game') {
-    const pkg = params.pkg;
-    const prof = params.profile;
-    if (!pkg || !prof) return { success: false, error: 'missing pkg or profile' };
-    const out = await ksuExec(`
-      EXISTING=$(${JQ} -r --arg pkg "${pkg}" '[.routing_rules[] | select(.pattern == $pkg)] | length' "${CONFIG_FILE}" 2>/dev/null)
-      if [ "$EXISTING" != "0" ] && [ -n "$EXISTING" ]; then
-        echo '{"success": true, "message": "package already has a routing rule"}'
-        exit 0
-      fi
-      PROFILE_EXISTS=$(${JQ} -r --arg p "${prof}" '.profiles | has($p)' "${CONFIG_FILE}" 2>/dev/null)
-      if [ "$PROFILE_EXISTS" != "true" ]; then
-        echo '{"success": false, "error": "profile not found"}'
-        exit 0
-      fi
-      TMP=$(mktemp)
-      ${JQ} --arg pkg "${pkg}" --arg prof "${prof}" '.routing_rules += [{"type": "exact", "pattern": $pkg, "profile": $prof, "priority": 50}]' "${CONFIG_FILE}" > "$TMP" && mv "$TMP" "${CONFIG_FILE}"
-      chmod 0644 "${CONFIG_FILE}"
-      echo '{"success": true}'
+    const pkg = String(params.pkg || '').trim();
+    const prof = String(params.profile || '').trim();
+    if (!PKG_RE.test(pkg)) return { success: false, error: 'invalid package name' };
+    if (!PROFILE_RE.test(prof)) return { success: false, error: 'invalid profile name' };
+    const status = await ksuExec(`
+      EXISTING=$(${JQ} -r --arg pkg '${pkg}' '[.routing_rules[] | select(.pattern == $pkg)] | length' "${CONFIG_FILE}" 2>/dev/null)
+      if [ "$EXISTING" != "0" ] && [ -n "$EXISTING" ]; then echo "EXISTS"; exit 0; fi
+      HAS_PROF=$(${JQ} -r --arg p '${prof}' '.profiles | has($p)' "${CONFIG_FILE}" 2>/dev/null)
+      if [ "$HAS_PROF" != "true" ]; then echo "NO_PROFILE"; exit 0; fi
+      echo "OK"
     `);
-    return JSON.parse(out);
+    if (status === 'EXISTS') return { success: true, message: 'package already has a routing rule' };
+    if (status === 'NO_PROFILE') return { success: false, error: 'profile not found' };
+    return await ksuJqUpdate(
+      `${JQ} --arg pkg '${pkg}' --arg prof '${prof}' '.routing_rules += [{"type": "exact", "pattern": $pkg, "profile": $prof, "priority": 50}]' "${CONFIG_FILE}"`,
+      'failed to update config'
+    );
   }
 
   if (action === 'remove_game') {
-    const pkg = params.pkg;
-    if (!pkg) return { success: false, error: 'missing pkg' };
-    const out = await ksuExec(`
-      TMP=$(mktemp)
-      ${JQ} --arg pkg "${pkg}" '.routing_rules = [.routing_rules[] | select(.pattern != $pkg)]' "${CONFIG_FILE}" > "$TMP" && mv "$TMP" "${CONFIG_FILE}"
-      chmod 0644 "${CONFIG_FILE}"
-      echo '{"success": true}'
-    `);
-    return JSON.parse(out);
+    const pkg = String(params.pkg || '').trim();
+    if (!PKG_RE.test(pkg)) return { success: false, error: 'invalid package name' };
+    return await ksuJqUpdate(
+      `${JQ} --arg pkg '${pkg}' '.routing_rules = [.routing_rules[] | select(.pattern != $pkg)]' "${CONFIG_FILE}"`,
+      'failed to update config'
+    );
+  }
+
+  if (action === 'toggle_cpu_list') {
+    const pkg = String(params.pkg || '').trim();
+    const mode = String(params.mode || '').trim();
+    if (!PKG_RE.test(pkg)) return { success: false, error: 'invalid package name' };
+    if (mode !== 'with_cpu' && mode !== 'blacklist') return { success: false, error: 'invalid mode' };
+    return await ksuJqUpdate(
+      `${JQ} --arg pkg '${pkg}' --arg mode '${mode}' '.cpu_spoof = (.cpu_spoof // {"blacklist": [], "with_cpu": []}) | .cpu_spoof[$mode] = (if ((.cpu_spoof[$mode] // []) | index($pkg)) != null then [(.cpu_spoof[$mode] // [])[] | select(. != $pkg)] else ((.cpu_spoof[$mode] // []) + [$pkg]) end)' "${CONFIG_FILE}"`,
+      'failed to update cpu_spoof'
+    );
   }
 
   if (action === 'add_profile') {
     if (!postBody) return { success: false, error: 'no data' };
     const body = typeof postBody === 'string' ? postBody : JSON.stringify(postBody);
-    const escaped = body.replace(/'/g, "'\\''");
+    const b64 = toBase64Utf8(body);
     const out = await ksuExec(`
-      BODY='${escaped}'
-      PROFILE_NAME=$(echo "$BODY" | ${JQ} -r '.name // empty')
+      BODY=$(printf '%s' '${b64}' | base64 -d)
+      PROFILE_NAME=$(printf '%s' "$BODY" | ${JQ} -r '.name // empty')
       if [ -z "$PROFILE_NAME" ]; then echo '{"success": false, "error": "missing profile name"}'; exit 0; fi
-      PROFILE_DATA=$(echo "$BODY" | ${JQ} 'del(.name)')
+      if ! printf '%s' "$PROFILE_NAME" | grep -Eq '^[A-Z][A-Z0-9_]*$'; then
+        echo '{"success": false, "error": "invalid profile name"}'; exit 0
+      fi
+      PROFILE_DATA=$(printf '%s' "$BODY" | ${JQ} -c 'del(.name)')
       TMP=$(mktemp)
-      ${JQ} --arg name "$PROFILE_NAME" --argjson data "$PROFILE_DATA" '.profiles[$name] = $data' "${CONFIG_FILE}" > "$TMP" && mv "$TMP" "${CONFIG_FILE}"
-      chmod 0644 "${CONFIG_FILE}"
-      echo '{"success": true}'
+      if ${JQ} --arg name "$PROFILE_NAME" --argjson data "$PROFILE_DATA" '.profiles[$name] = $data' "${CONFIG_FILE}" > "$TMP" && [ -s "$TMP" ]; then
+        mv "$TMP" "${CONFIG_FILE}"
+        chmod 0644 "${CONFIG_FILE}"
+        echo '{"success": true}'
+      else
+        rm -f "$TMP"
+        echo '{"success": false, "error": "failed to save profile"}'
+      fi
     `);
     return JSON.parse(out);
   }
 
   if (action === 'delete_profile') {
-    const prof = params.profile;
-    if (!prof) return { success: false, error: 'missing profile' };
-    const out = await ksuExec(`
-      TMP=$(mktemp)
-      ${JQ} --arg prof "${prof}" 'del(.profiles[$prof]) | .routing_rules = [.routing_rules[] | select(.profile != $prof)]' "${CONFIG_FILE}" > "$TMP" && mv "$TMP" "${CONFIG_FILE}"
-      chmod 0644 "${CONFIG_FILE}"
-      echo '{"success": true}'
-    `);
-    return JSON.parse(out);
+    const prof = String(params.profile || '').trim();
+    if (!PROFILE_RE.test(prof)) return { success: false, error: 'invalid profile name' };
+    return await ksuJqUpdate(
+      `${JQ} --arg prof '${prof}' 'del(.profiles[$prof]) | .routing_rules = [.routing_rules[] | select(.profile != $prof)]' "${CONFIG_FILE}"`,
+      'failed to delete profile'
+    );
   }
 
   if (action === 'get_apps_async') {
-    // In KSU mode, we fetch apps synchronously since ksu.exec blocks properly
     ksuExec(`
       rm -f /data/local/tmp/gameunlocker_apps.json
-      APPS_STR=$(pm list packages -3 | cut -f2 -d: | sort)
-      JSON_ARR="["
-      first=true
-      for p in $APPS_STR; do
-        [ -z "$p" ] && continue
-        if [ "$first" = true ]; then first=false; else JSON_ARR="$JSON_ARR,"; fi
-        LABEL=$(pm dump "$p" 2>/dev/null | grep 'labelRes=' | head -1 | grep -o 'label=[^ ]*' | cut -d= -f2)
-        [ -z "$LABEL" ] && LABEL="$p"
-        JSON_ARR="$JSON_ARR{\\"package\\":\\"$p\\",\\"name\\":\\"$LABEL\\"}"
-      done
-      JSON_ARR="$JSON_ARR]"
-      echo "{\\"success\\": true, \\"apps\\": $JSON_ARR}" > /data/local/tmp/gameunlocker_apps.json
+      pm list packages -3 2>/dev/null | cut -f2 -d: | sort | ${JQ} -R -s '{success: true, apps: [split("\\n")[] | select(length > 0) | {package: ., name: .}]}' > /data/local/tmp/gameunlocker_apps.json
     `).catch(() => {});
     return { success: true, message: 'fetching' };
   }
@@ -525,7 +581,7 @@ async function callKSU(action, params, postBody) {
     try {
       const out = await ksuExec('cat /data/local/tmp/gameunlocker_apps.json 2>/dev/null');
       return JSON.parse(out);
-    } catch(e) {
+    } catch (e) {
       return { success: false, message: 'not_ready' };
     }
   }
@@ -533,17 +589,17 @@ async function callKSU(action, params, postBody) {
   if (action === 'upload_config') {
     if (!postBody) return { success: false, error: 'no data' };
     const body = typeof postBody === 'string' ? postBody : JSON.stringify(postBody);
-    const escaped = body.replace(/'/g, "'\\''");
+    const b64 = toBase64Utf8(body);
     const out = await ksuExec(`
       TMP=$(mktemp)
-      echo '${escaped}' > "$TMP"
-      if ${JQ} empty "$TMP" >/dev/null 2>&1; then
+      printf '%s' '${b64}' | base64 -d > "$TMP"
+      if ${JQ} -e '(.profiles | type == "object") and (.routing_rules | type == "array")' "$TMP" >/dev/null 2>&1; then
         mv "$TMP" "${CONFIG_FILE}"
         chmod 0644 "${CONFIG_FILE}"
         echo '{"success": true}'
       else
-        echo '{"success": false, "error": "Invalid JSON format"}'
         rm -f "$TMP"
+        echo '{"success": false, "error": "Invalid config JSON schema"}'
       fi
     `);
     return JSON.parse(out);
@@ -553,13 +609,17 @@ async function callKSU(action, params, postBody) {
     const out = await ksuExec(`
       CLOUD_URL="https://raw.githubusercontent.com/yadavnikhil03/GameUnlocker/main/cloud_profiles.json"
       TMP_CLOUD=$(mktemp)
-      if command -v curl >/dev/null 2>&1; then curl -sL "$CLOUD_URL" > "$TMP_CLOUD"; else wget -qO "$TMP_CLOUD" "$CLOUD_URL"; fi
-      if ${JQ} empty "$TMP_CLOUD" >/dev/null 2>&1; then
+      if command -v curl >/dev/null 2>&1; then curl -fsSL --proto =https --tlsv1.2 "$CLOUD_URL" > "$TMP_CLOUD" 2>/dev/null; else wget -qO "$TMP_CLOUD" "$CLOUD_URL" 2>/dev/null; fi
+      if [ -s "$TMP_CLOUD" ] && ${JQ} -e '(.profiles | type == "object")' "$TMP_CLOUD" >/dev/null 2>&1; then
         TMP_MERGE=$(mktemp)
-        ${JQ} -s '(.[0].profiles * .[1].profiles) as $mp | (.[1].routing_rules + .[0].routing_rules | unique_by(.pattern)) as $mr | .[0] | .profiles = $mp | .routing_rules = $mr' "${CONFIG_FILE}" "$TMP_CLOUD" > "$TMP_MERGE"
-        mv "$TMP_MERGE" "${CONFIG_FILE}"
-        chmod 0644 "${CONFIG_FILE}"
-        echo '{"success": true}'
+        if ${JQ} -s '(.[0].profiles * .[1].profiles) as $mp | ((.[1].routing_rules // []) + (.[0].routing_rules // []) | unique_by(.pattern)) as $mr | .[0] | .profiles = $mp | .routing_rules = $mr' "${CONFIG_FILE}" "$TMP_CLOUD" > "$TMP_MERGE" 2>/dev/null && [ -s "$TMP_MERGE" ]; then
+          mv "$TMP_MERGE" "${CONFIG_FILE}"
+          chmod 0644 "${CONFIG_FILE}"
+          echo '{"success": true}'
+        else
+          rm -f "$TMP_MERGE"
+          echo '{"success": false, "error": "Failed to merge cloud profiles"}'
+        fi
       else
         echo '{"success": false, "error": "Failed to fetch or parse cloud profiles"}'
       fi
@@ -570,18 +630,71 @@ async function callKSU(action, params, postBody) {
 
   if (action === 'generate_logs') {
     const out = await ksuExec(`
-      SNIPPET=$(logcat -d -s GameUnlocker -t 50 2>/dev/null)
-      logcat -d -s GameUnlocker > /sdcard/Download/GameUnlocker_Logs.txt 2>/dev/null
-      B64=$(echo "$SNIPPET" | base64 2>/dev/null | tr -d '\\n')
-      echo "{\\"success\\": true, \\"snippet\\": \\"$B64\\"}"
+      SESSION_TXT=""
+      PREV_TXT=""
+      [ -f /data/adb/gameunlocker/logs/session.log ] && SESSION_TXT=$(tail -n 300 /data/adb/gameunlocker/logs/session.log 2>/dev/null)
+      [ -f /data/adb/gameunlocker/logs/session.prev.log ] && PREV_TXT=$(tail -n 150 /data/adb/gameunlocker/logs/session.prev.log 2>/dev/null)
+      LOGCAT_TXT=$( (logcat -d -v time -b main,system,crash 2>/dev/null || logcat -d -v time 2>/dev/null) | grep -i GameUnlocker | tail -n 200 )
+      DAEMON_PID=$(pgrep -x gu_controller 2>/dev/null | head -1)
+      ${JQ} -n --arg session "$SESSION_TXT" --arg prev "$PREV_TXT" --arg logcat "$LOGCAT_TXT" --arg daemon_pid "$DAEMON_PID" '{success: true, session: $session, prev: $prev, logcat: $logcat, daemon_pid: $daemon_pid}'
     `);
     return JSON.parse(out);
+  }
+
+  if (action === 'backup_config') {
+    const out = await ksuExec(`
+      OUT_DIR="/sdcard/Download"
+      if [ ! -d "$OUT_DIR" ] && [ -d /data/media/0/Download ]; then
+        OUT_DIR="/data/media/0/Download"
+      fi
+      mkdir -p "$OUT_DIR" 2>/dev/null || true
+      DEST="$OUT_DIR/GameUnlocker_config_backup.json"
+      if cp -f "${CONFIG_FILE}" "$DEST" 2>/dev/null && [ -s "$DEST" ]; then
+        ${JQ} -n --arg path "$DEST" '{success: true, path: $path}'
+      else
+        echo '{"success": false, "error": "Failed to export backup to Download"}'
+      fi
+    `);
+    return JSON.parse(out);
+  }
+
+  if (action === 'save_logs') {
+    const out = await ksuExec(`
+      OUT_DIR="/sdcard/Download"
+      if [ ! -d "$OUT_DIR" ] && [ -d /data/media/0/Download ]; then
+        OUT_DIR="/data/media/0/Download"
+      fi
+      mkdir -p "$OUT_DIR" 2>/dev/null || true
+      DEST="$OUT_DIR/GameUnlocker_Logs_$(date +%Y%m%d_%H%M%S 2>/dev/null || echo latest).txt"
+      {
+        echo "=== GameUnlocker Session Log ==="
+        [ -f /data/adb/gameunlocker/logs/session.log ] && cat /data/adb/gameunlocker/logs/session.log 2>/dev/null || echo "(no session log)"
+        echo ""
+        echo "=== Live Logcat (GameUnlocker) ==="
+        (logcat -d -v time -b main,system,crash 2>/dev/null || logcat -d -v time 2>/dev/null) | grep -i GameUnlocker | tail -n 500
+      } > "$DEST" 2>/dev/null
+      if [ -s "$DEST" ]; then
+        ${JQ} -n --arg path "$DEST" '{success: true, path: $path}'
+      else
+        echo '{"success": false, "error": "Failed to write log file to Download"}'
+      fi
+    `);
+    return JSON.parse(out);
+  }
+
+  if (action === 'clear_logs') {
+    await ksuExec(`
+      if [ -f /data/adb/gameunlocker/logs/session.log ]; then
+        printf '[%s] [WebUI] Logs cleared by user\\n' "$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)" > /data/adb/gameunlocker/logs/session.log
+      fi
+      logcat -c 2>/dev/null || true
+    `);
+    return { success: true };
   }
 
   return { error: 'invalid action' };
 }
 
-// ── Fetch config on load ─────────────────────────────────────
 async function fetchConfig() {
   try {
     config = await callAPI('get_config');
@@ -592,10 +705,67 @@ async function fetchConfig() {
     }
     renderDashboard();
     renderGames();
+    renderCpuSpoof();
     renderProfiles();
   } catch(e) {
     toast('Failed to load config: ' + e.message, 'error');
   }
+}
+
+// ── Backup & Restore ─────────────────────────────────────────
+async function backupConfig() {
+  try {
+    if (IS_KSU) {
+      const res = await callAPI('backup_config');
+      if (res.success) {
+        toast('Saved backup: ' + (res.path || 'Download'), 'success');
+      } else {
+        toast(res.error || 'Backup failed', 'error');
+      }
+      return;
+    }
+    const data = config || await callAPI('get_config');
+    const json = JSON.stringify(data, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'GameUnlocker_config_backup.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Config backup downloaded!', 'success');
+  } catch(e) {
+    toast('Backup failed: ' + e.message, 'error');
+  }
+}
+
+function restoreConfig(event) {
+  const file = event?.target?.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async (ev) => {
+    try {
+      const parsed = JSON.parse(String(ev.target?.result || ''));
+      if (!parsed || typeof parsed.profiles !== 'object' || !Array.isArray(parsed.routing_rules)) {
+        toast('Invalid config.json schema', 'error');
+        return;
+      }
+      const res = await callAPI('upload_config', {}, parsed);
+      if (res.success) {
+        toast('Config restored! Reboot to apply.', 'success');
+        await fetchConfig();
+      } else {
+        toast(res.error || 'Restore failed', 'error');
+      }
+    } catch(err) {
+      toast('Invalid JSON file: ' + err.message, 'error');
+    } finally {
+      event.target.value = '';
+    }
+  };
+  reader.readAsText(file);
 }
 
 // ── Tab switching ────────────────────────────────────────────
@@ -606,6 +776,9 @@ function switchTab(name) {
   });
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   document.getElementById('tab-'+name).classList.add('active');
+  if (name === 'logs' && !logData.session && !logData.logcat && !logData.prev) {
+    loadLogs();
+  }
 }
 
 // ── Dashboard ────────────────────────────────────────────────
@@ -633,16 +806,14 @@ async function loadDeviceInfo() {
   } catch(e) {}
 }
 
-// ── Games list ───────────────────────────────────────────────
 function renderGames() {
   if (!config) return;
   const rules = config.routing_rules || [];
   const el = document.getElementById('games-list');
   if (rules.length === 0) {
-    el.innerHTML = `<div class="empty"><div class="empty-icon">🎮</div><p>No games configured yet.<br>Tap "Add Game" to get started.</p></div>`;
+    el.innerHTML = `<div class="empty"><p>No games configured yet.<br>Tap "Add Game" to get started.</p></div>`;
     return;
   }
-  // Group by profile
   const groups = {};
   rules.forEach(r => {
     if (!groups[r.profile]) groups[r.profile] = [];
@@ -650,18 +821,19 @@ function renderGames() {
   });
   let html = '';
   for (const [profile, pkgs] of Object.entries(groups)) {
-    html += `<div class="section-title">${profile}</div>`;
+    html += `<div class="section-title">${escapeHtml(profile)}</div>`;
     pkgs.forEach(rule => {
       const name = appName(rule.pattern);
+      const safePkg = escapeHtml(rule.pattern);
       html += `
         <div class="card">
           <div class="card-row">
             <div class="card-icon">${gameIcon(rule.pattern)}</div>
             <div class="card-info">
-              <div class="card-name">${name}</div>
-              <div class="card-sub">${rule.pattern}</div>
+              <div class="card-name">${escapeHtml(name)}</div>
+              <div class="card-sub">${safePkg}</div>
             </div>
-            <button class="btn-icon del" title="Remove" onclick="removeGame('${rule.pattern}')">
+            <button class="btn-icon del" title="Remove" data-pkg="${safePkg}" onclick="removeGame(this.dataset.pkg)">
               <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
             </button>
           </div>
@@ -671,54 +843,106 @@ function renderGames() {
   el.innerHTML = html;
 }
 
+function renderCpuSpoof() {
+  const el = document.getElementById('cpu-spoof-section');
+  if (!el || !config) return;
+  const cpu = config.cpu_spoof || { with_cpu: [], blacklist: [] };
+  const withCpu = cpu.with_cpu || [];
+  const blacklist = cpu.blacklist || [];
+  const renderList = (items, mode, emptyMsg) => {
+    if (items.length === 0) return `<div style="color:var(--muted);font-size:12px;padding:6px 0">${emptyMsg}</div>`;
+    return items.map(pkg => `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border)">
+        <span style="font-size:13px;word-break:break-all">${escapeHtml(pkg)}</span>
+        <button class="btn-icon del" title="Remove" data-pkg="${escapeHtml(pkg)}" data-mode="${mode}" onclick="toggleCpuList(this.dataset.pkg, this.dataset.mode)">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+        </button>
+      </div>`).join('');
+  };
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-name" style="margin-bottom:6px">/proc/cpuinfo Spoof Apps</div>
+      <div class="card-sub" style="margin-bottom:10px">Apps receiving virtual SM8650 cpuinfo via per-process hook</div>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <input class="form-input" id="cpu-with-input" type="text" placeholder="com.example.game" style="padding:8px 10px;font-size:13px">
+        <button class="btn btn-primary btn-sm" onclick="addCpuListPkg('with_cpu')">Add</button>
+      </div>
+      ${renderList(withCpu, 'with_cpu', 'No CPU-spoofed apps')}
+    </div>
+    <div class="card">
+      <div class="card-name" style="margin-bottom:6px">Blacklisted Apps</div>
+      <div class="card-sub" style="margin-bottom:10px">Apps always skipped by GameUnlocker (banking, etc.)</div>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <input class="form-input" id="cpu-blacklist-input" type="text" placeholder="com.bank.app" style="padding:8px 10px;font-size:13px">
+        <button class="btn btn-primary btn-sm" onclick="addCpuListPkg('blacklist')">Add</button>
+      </div>
+      ${renderList(blacklist, 'blacklist', 'No blacklisted apps')}
+    </div>`;
+}
+
+async function addCpuListPkg(mode) {
+  const inputId = mode === 'with_cpu' ? 'cpu-with-input' : 'cpu-blacklist-input';
+  const pkg = document.getElementById(inputId)?.value.trim() || '';
+  if (!PKG_RE.test(pkg)) { toast('Enter a valid package name', 'error'); return; }
+  const existing = config?.cpu_spoof?.[mode] || [];
+  if (existing.includes(pkg)) { toast('Already in list', ''); return; }
+  await toggleCpuList(pkg, mode);
+}
+
+async function toggleCpuList(pkg, mode) {
+  try {
+    const d = await callAPI('toggle_cpu_list', { pkg, mode });
+    if (d.success) {
+      toast('Updated! Reboot or restart app to apply.', 'success');
+      await fetchConfig();
+    } else {
+      toast(d.error || 'Failed to update', 'error');
+    }
+  } catch(e) { toast('Error updating list', 'error'); }
+}
+
 function gameIcon(pkg) {
-  if (pkg.includes('pubg') || pkg.includes('bgmi')) return '🎯';
-  if (pkg.includes('freefir')) return '🔫';
-  if (pkg.includes('legends') || pkg.includes('mlbb')) return '⚔️';
-  if (pkg.includes('genshin') || pkg.includes('hkrpg')) return '✨';
-  if (pkg.includes('cod') || pkg.includes('callofduty')) return '💥';
-  if (pkg.includes('wild') || pkg.includes('riot')) return '🏆';
-  if (pkg.includes('fortnite')) return '🏗️';
-  if (pkg.includes('brawl') || pkg.includes('clash') || pkg.includes('supercell')) return '💎';
-  return '🎮';
+  const label = appName(pkg).replace(/[^a-zA-Z0-9]/g, '');
+  return escapeHtml((label.slice(0, 2) || 'APP').toUpperCase());
 }
 
 function appName(pkg) {
   const found = allApps.find(a => a.package === pkg);
   if (found && found.name && found.name !== pkg) return found.name;
-  // Pretty-print from package name
   const parts = pkg.split('.');
   return parts[parts.length - 1].replace(/([A-Z])/g, ' $1').trim();
 }
 
-// ── Profiles list ────────────────────────────────────────────
 function renderProfiles() {
   if (!config || !config.profiles) return;
   const el = document.getElementById('profiles-list');
   const profiles = Object.entries(config.profiles);
   if (profiles.length === 0) {
-    el.innerHTML = `<div class="empty"><div class="empty-icon">📱</div><p>No profiles yet.</p></div>`;
+    el.innerHTML = `<div class="empty"><p>No profiles yet.</p></div>`;
     return;
   }
   let html = '';
   profiles.forEach(([name, p]) => {
     const gameCount = (config.routing_rules || []).filter(r => r.profile === name).length;
+    const brandLabel = p.BRAND ? p.BRAND.charAt(0).toUpperCase() + p.BRAND.slice(1) : '';
+    const safeName = escapeHtml(name);
+    const mono = escapeHtml((p.MODEL || name).slice(0, 2).toUpperCase());
     html += `
       <div class="card">
         <div class="card-row">
-          <div class="card-icon">📱</div>
+          <div class="card-icon">${mono}</div>
           <div class="card-info">
-            <div class="card-name">${p.BRAND ? p.BRAND.charAt(0).toUpperCase()+p.BRAND.slice(1) : ''} ${p.MODEL || name}</div>
-            <div class="card-sub">${name} · ${p.SOC_MODEL || 'Unknown SoC'} · ${gameCount} game${gameCount !== 1 ? 's' : ''}</div>
+            <div class="card-name">${escapeHtml(brandLabel)} ${escapeHtml(p.MODEL || name)}</div>
+            <div class="card-sub">${safeName} · ${escapeHtml(p.SOC_MODEL || 'Unknown SoC')} · ${gameCount} game${gameCount !== 1 ? 's' : ''}</div>
           </div>
-          <button class="btn-icon del" title="Delete profile" onclick="deleteProfile('${name}')">
+          <button class="btn-icon del" title="Delete profile" data-profile="${safeName}" onclick="deleteProfile(this.dataset.profile)">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
           </button>
         </div>
         <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px">
-          <span class="badge badge-accent">${p.SOC_MODEL || '?'}</span>
-          <span class="badge badge-muted">Android ${p.ANDROID_VERSION || '?'}</span>
-          ${p.GL_RENDERER ? `<span class="badge badge-muted">${p.GL_RENDERER}</span>` : ''}
+          <span class="badge badge-accent">${escapeHtml(p.SOC_MODEL || '?')}</span>
+          <span class="badge badge-muted">Android ${escapeHtml(p.ANDROID_VERSION || '?')}</span>
+          ${p.GL_RENDERER ? `<span class="badge badge-muted">${escapeHtml(p.GL_RENDERER)}</span>` : ''}
         </div>
       </div>`;
   });
@@ -741,26 +965,40 @@ function renderProfileChips() {
   if (!config || !config.profiles) { el.innerHTML = '—'; return; }
   el.innerHTML = Object.keys(config.profiles).map(name => {
     const p = config.profiles[name];
-    return `<div class="profile-chip" id="chip-${name}" onclick="selectChip('${name}')">${p.BRAND ? p.BRAND+' ' : ''}${p.MODEL || name}</div>`;
+    const label = (p.BRAND ? p.BRAND + ' ' : '') + (p.MODEL || name);
+    return `<div class="profile-chip" data-profile="${escapeHtml(name)}" onclick="selectChip(this.dataset.profile, this)">${escapeHtml(label)}</div>`;
   }).join('');
 }
 
-function selectChip(name) {
+function selectChip(name, chipEl) {
   selectedProfile = name;
   document.querySelectorAll('.profile-chip').forEach(c => c.classList.remove('selected'));
-  document.getElementById('chip-'+name)?.classList.add('selected');
+  if (chipEl) chipEl.classList.add('selected');
 }
 
+let pollAttempts = 0;
 function startLoadApps() {
+  pollAttempts = 0;
   callAPI('get_apps_async').catch(() => {});
+  if (appsPolling) clearInterval(appsPolling);
   appsPolling = setInterval(pollApps, 1500);
 }
 
 async function pollApps() {
+  pollAttempts++;
+  if (pollAttempts > 15) {
+    clearInterval(appsPolling);
+    appsPolling = null;
+    if (!appsLoaded) {
+      document.getElementById('app-list').innerHTML = '<div style="padding:24px;text-align:center;color:var(--muted)">Timed out loading apps — enter package name above</div>';
+    }
+    return;
+  }
   try {
     const d = await callAPI('poll_apps');
     if (d.success && d.apps) {
       clearInterval(appsPolling);
+      appsPolling = null;
       appsLoaded = true;
       allApps = d.apps;
       renderAppList(document.getElementById('app-search')?.value || '');
@@ -777,11 +1015,11 @@ function renderAppList(query) {
   ) : allApps;
   if (filtered.length === 0) { el.innerHTML = '<div style="padding:24px;text-align:center;color:var(--muted)">No apps found</div>'; return; }
   el.innerHTML = filtered.slice(0,100).map(a =>
-    `<div class="app-item" onclick="selectApp('${a.package}')">
+    `<div class="app-item" data-pkg="${escapeHtml(a.package)}" onclick="selectApp(this.dataset.pkg, this)">
       <div class="app-item-icon">${gameIcon(a.package)}</div>
       <div class="app-item-info">
-        <div class="app-item-name">${a.name || a.package}</div>
-        <div class="app-pkg">${a.package}</div>
+        <div class="app-item-name">${escapeHtml(a.name || a.package)}</div>
+        <div class="app-pkg">${escapeHtml(a.package)}</div>
       </div>
     </div>`
   ).join('');
@@ -789,15 +1027,15 @@ function renderAppList(query) {
 
 function filterApps(q) { renderAppList(q); }
 
-function selectApp(pkg) {
+function selectApp(pkg, itemEl) {
   document.querySelectorAll('.app-item').forEach(i => i.classList.remove('selected'));
-  event.currentTarget?.classList.add('selected');
+  if (itemEl) itemEl.classList.add('selected');
   document.getElementById('manual-pkg').value = pkg;
 }
 
 async function addManualGame() {
   const pkg = document.getElementById('manual-pkg').value.trim();
-  if (!pkg) { toast('Enter a package name', 'error'); return; }
+  if (!PKG_RE.test(pkg)) { toast('Enter a valid package name', 'error'); return; }
   if (!selectedProfile) { toast('Select a device profile first', 'error'); return; }
   await doAddGame(pkg, selectedProfile);
 }
@@ -806,7 +1044,7 @@ async function doAddGame(pkg, profile) {
   try {
     const d = await callAPI('add_game', { pkg, profile });
     if (d.success) {
-      toast('Game added! Reboot to apply.', 'success');
+      toast('Game added! Reboot or restart game to apply.', 'success');
       closeOverlay('overlay-add-game');
       await fetchConfig();
     } else {
@@ -822,7 +1060,7 @@ async function removeGame(pkg) {
   try {
     const d = await callAPI('remove_game', { pkg });
     if (d.success) {
-      toast('Removed. Reboot to apply.', 'success');
+      toast('Removed. Reboot or restart game to apply.', 'success');
       await fetchConfig();
     } else {
       toast(d.error || 'Failed', 'error');
@@ -855,7 +1093,7 @@ async function updateCloudProfiles() {
 
 async function saveProfile() {
   const name = document.getElementById('p-name').value.trim().toUpperCase().replace(/\s+/g,'_');
-  if (!name) { toast('Enter a profile name', 'error'); return; }
+  if (!PROFILE_RE.test(name)) { toast('Profile name must be uppercase letters, digits, underscores', 'error'); return; }
   const data = {
     name,
     MANUFACTURER: document.getElementById('p-mfr').value.trim(),
@@ -900,30 +1138,134 @@ async function deleteProfile(name) {
   } catch(e) { toast('Error', 'error'); }
 }
 
-// ── Logs ─────────────────────────────────────────────────────
+function setLogSource(src) {
+  activeLogSource = src;
+  ['session', 'logcat', 'prev'].forEach(s => {
+    const btn = document.getElementById('log-src-' + s);
+    if (!btn) return;
+    btn.classList.toggle('btn-primary', s === src);
+    btn.classList.toggle('btn-ghost', s !== src);
+  });
+  renderLogLines();
+}
+
+function renderLogLines() {
+  const area = document.getElementById('log-area');
+  if (!area) return;
+  const raw = logData[activeLogSource] || '';
+  const q = (document.getElementById('log-filter')?.value || '').toLowerCase().trim();
+  const lines = raw.split('\n').filter(l => l.trim() && (!q || l.toLowerCase().includes(q)));
+
+  if (lines.length === 0) {
+    area.innerHTML = `<div class="empty"><p>${q ? 'No matching log lines' : 'No log entries yet for this view'}</p></div>`;
+    return;
+  }
+
+  const box = document.createElement('div');
+  box.className = 'log-box';
+  const frag = document.createDocumentFragment();
+  for (const line of lines) {
+    const row = document.createElement('div');
+    row.className = 'log-line';
+    if (line.includes('ERROR') || line.includes('FAILED') || line.includes('denied') || line.includes('E GameUnlocker')) {
+      row.classList.add('err');
+    } else if (line.includes('WARN') || line.includes('W GameUnlocker') || line.includes('GpuHook:')) {
+      row.classList.add('warn');
+    } else if (line.includes('SysPropHook:') || line.includes('CpuInfoHook:') || line.includes('Started gu_controller') || line.includes('Applied') || line.includes('applied')) {
+      row.classList.add('ok');
+    } else if (line.includes('[AppLifecycle:') || line.includes('[Daemon]') || line.includes('[PostFS]') || line.includes('[Service]')) {
+      row.classList.add('accent');
+    }
+    row.textContent = line;
+    frag.appendChild(row);
+  }
+  box.appendChild(frag);
+  area.innerHTML = '';
+  area.appendChild(box);
+  box.scrollTop = box.scrollHeight;
+}
+
 async function loadLogs() {
   document.getElementById('log-area').innerHTML = '<div class="center-loader"><div class="loader"></div>Loading logs…</div>';
   try {
     const d = await callAPI('generate_logs');
     if (d.success) {
-      const raw = atob(d.snippet);
-      const colored = raw
-        .replace(/\[AppLifecycle: target/g,'<span style="color:var(--accent)">[AppLifecycle: target')
-        .replace(/\[SysPropHook:/g,'<span style="color:var(--green)">[SysPropHook:')
-        .replace(/\[GpuHook:/g,'<span style="color:var(--yellow)">[GpuHook:')
-        .replace(/(\[-\].*)/g,'<span style="color:var(--red)">$1</span>');
-      document.getElementById('log-area').innerHTML = `<div class="log-box">${colored || '(no GameUnlocker logs found — module may not be loaded)'}</div>`;
+      logData = {
+        session: d.session || '',
+        logcat: d.logcat || '',
+        prev: d.prev || '',
+        daemon_pid: d.daemon_pid || ''
+      };
+      const badge = document.getElementById('daemon-status-badge');
+      if (badge) {
+        if (logData.daemon_pid) {
+          badge.textContent = 'Daemon: PID ' + logData.daemon_pid;
+          badge.className = 'badge badge-green';
+        } else {
+          badge.textContent = 'Daemon: Offline';
+          badge.className = 'badge badge-muted';
+        }
+      }
+      if (!logData[activeLogSource] && logData.logcat) {
+        setLogSource('logcat');
+      } else {
+        renderLogLines();
+      }
+    } else {
+      document.getElementById('log-area').innerHTML = `<div class="empty"><p>${escapeHtml(d.error || 'Failed to load logs')}</p></div>`;
     }
   } catch(e) {
-    document.getElementById('log-area').innerHTML = '<div class="empty"><div class="empty-icon">❌</div><p>Failed to load logs</p></div>';
+    document.getElementById('log-area').innerHTML = '<div class="empty"><p>Failed to load logs</p></div>';
   }
 }
 
-// ── Overlay helpers ──────────────────────────────────────────
-function openOverlay(id) { document.getElementById(id).classList.add('active'); document.body.style.overflow='hidden'; }
-function closeOverlay(id) { document.getElementById(id).classList.remove('active'); document.body.style.overflow=''; }
+async function copyLogs() {
+  const raw = logData[activeLogSource] || '';
+  if (!raw.trim()) { toast('Nothing to copy', 'error'); return; }
+  try {
+    await navigator.clipboard.writeText(raw);
+    toast('Logs copied to clipboard', 'success');
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = raw;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    toast('Logs copied to clipboard', 'success');
+  }
+}
 
-// ── Toast ────────────────────────────────────────────────────
+async function saveLogs() {
+  try {
+    const d = await callAPI('save_logs');
+    if (d.success) toast('Saved: ' + (d.path || 'Downloads'), 'success');
+    else toast(d.error || 'Failed to save logs', 'error');
+  } catch (e) { toast('Save failed', 'error'); }
+}
+
+async function clearLogs() {
+  try {
+    const d = await callAPI('clear_logs');
+    if (d.success) {
+      toast('Logs cleared', 'success');
+      await loadLogs();
+    } else {
+      toast(d.error || 'Failed to clear logs', 'error');
+    }
+  } catch (e) { toast('Clear failed', 'error'); }
+}
+
+function openOverlay(id) { document.getElementById(id).classList.add('active'); document.body.style.overflow='hidden'; }
+function closeOverlay(id) {
+  document.getElementById(id).classList.remove('active');
+  document.body.style.overflow='';
+  if (id === 'overlay-add-game' && appsPolling) {
+    clearInterval(appsPolling);
+    appsPolling = null;
+  }
+}
+
 let toastTimer;
 function toast(msg, type='') {
   const el = document.getElementById('toast');
@@ -933,7 +1275,6 @@ function toast(msg, type='') {
   toastTimer = setTimeout(() => { el.className = ''; }, 2800);
 }
 
-// ── Init ─────────────────────────────────────────────────────
 fetchConfig();
 loadDeviceInfo();
 </script>

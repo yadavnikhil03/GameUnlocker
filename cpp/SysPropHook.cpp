@@ -1,11 +1,20 @@
 #include "SysPropHook.hpp"
 #include "HookRegistry.hpp"
 #include "logger.hpp"
-#include <string.h>
+#include <algorithm>
+#include <atomic>
+#include <cstring>
+#include <memory>
+#include <mutex>
 #include <string_view>
 #include <sys/system_properties.h>
+#include <unordered_map>
 #include <dlfcn.h>
 #include <bytehook.h>
+
+#ifndef PROP_NAME_MAX
+#define PROP_NAME_MAX 32
+#endif
 
 namespace gameunlocker {
 
@@ -78,23 +87,49 @@ static bool getSpoofedValue(const char* name, std::string& outValue) {
     }
     if (!hasProfile) return false;
     const DeviceProfile& p = profileOpt.value();
-    if (ends_with(prop, ".manufacturer")) {
-        outValue = p.manufacturer; return true;
+    if ((starts_with(prop, "ro.product.") || starts_with(prop, "ro.vendor.product.")) &&
+        ends_with(prop, ".manufacturer")) {
+        if (!p.manufacturer.empty()) { outValue = p.manufacturer; return true; }
+        return false;
     }
-    if (ends_with(prop, ".model")) {
-        outValue = p.model; return true;
+    if ((starts_with(prop, "ro.product.") || starts_with(prop, "ro.vendor.product.")) &&
+        ends_with(prop, ".model")) {
+        if (!p.model.empty()) { outValue = p.model; return true; }
+        return false;
     }
-    if (ends_with(prop, ".brand")) {
-        outValue = p.brand; return true;
+    if (starts_with(prop, "ro.product.") && ends_with(prop, ".marketname")) {
+        if (!p.model.empty()) { outValue = p.model; return true; }
+        return false;
     }
-    if (starts_with(prop, "ro.product.") && ends_with(prop, ".device")) {
-        outValue = p.device; return true;
+    if ((starts_with(prop, "ro.product.") || starts_with(prop, "ro.vendor.product.")) &&
+        ends_with(prop, ".brand")) {
+        if (!p.brand.empty()) { outValue = p.brand; return true; }
+        return false;
     }
-    if (starts_with(prop, "ro.product.") && ends_with(prop, ".name")) {
-        outValue = p.product; return true;
+    if (starts_with(prop, "ro.product.") && ends_with(prop, ".brand_for_device")) {
+        if (p.brand_for_device.has_value() && !p.brand_for_device->empty()) {
+            outValue = p.brand_for_device.value(); return true;
+        }
+        return false;
+    }
+    if ((starts_with(prop, "ro.product.") || starts_with(prop, "ro.vendor.product.")) &&
+        ends_with(prop, ".device")) {
+        if (!p.device.empty()) { outValue = p.device; return true; }
+        return false;
+    }
+    if ((starts_with(prop, "ro.product.") || starts_with(prop, "ro.vendor.product.")) &&
+        ends_with(prop, ".name")) {
+        if (!p.product.empty()) { outValue = p.product; return true; }
+        return false;
+    }
+    if (prop == "ro.build.product") {
+        if (!p.device.empty()) { outValue = p.device; return true; }
+        if (!p.product.empty()) { outValue = p.product; return true; }
+        return false;
     }
     if (ends_with(prop, ".fingerprint") || prop == "ro.build.fingerprint") {
-        outValue = p.fingerprint; return true;
+        if (!p.fingerprint.empty()) { outValue = p.fingerprint; return true; }
+        return false;
     }
     if (ends_with(prop, ".security_patch")) {
         if (!p.security_patch.empty()) {
@@ -102,8 +137,42 @@ static bool getSpoofedValue(const char* name, std::string& outValue) {
         }
         return false;
     }
-    if (ends_with(prop, ".build.id") || prop == "ro.build.id" ||
-        prop == "ro.build.display.id") {
+    if (prop == "ro.build.version.release" || prop == "ro.build.version.release_or_codename" ||
+        ends_with(prop, ".build.version.release")) {
+        if (!p.android_version.empty()) { outValue = p.android_version; return true; }
+        if (!p.fingerprint.empty()) {
+            size_t c1 = p.fingerprint.find(':');
+            if (c1 != std::string::npos) {
+                size_t s = p.fingerprint.find('/', c1 + 1);
+                if (s != std::string::npos && s > c1 + 1) {
+                    outValue = p.fingerprint.substr(c1 + 1, s - c1 - 1);
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+    if ((prop == "ro.build.version.incremental" || ends_with(prop, ".build.version.incremental")) &&
+        !p.fingerprint.empty()) {
+        int slashes = 0;
+        size_t start = 0;
+        for (size_t i = 0; i < p.fingerprint.size(); i++) {
+            if (p.fingerprint[i] == '/') {
+                slashes++;
+                if (slashes == 4) { start = i + 1; break; }
+            }
+        }
+        if (start > 0 && start < p.fingerprint.size()) {
+            size_t colon2 = p.fingerprint.find(':', start);
+            if (colon2 != std::string::npos && colon2 > start) {
+                outValue = p.fingerprint.substr(start, colon2 - start);
+                return true;
+            }
+        }
+        return false;
+    }
+    if ((ends_with(prop, ".build.id") || prop == "ro.build.id" ||
+         prop == "ro.build.display.id") && !p.fingerprint.empty()) {
         const std::string& fp = p.fingerprint;
 
         int slashes = 0;
@@ -120,10 +189,10 @@ static bool getSpoofedValue(const char* name, std::string& outValue) {
         }
         return false;
     }
-    if (prop == "ro.build.type" || ends_with(prop, ".build.type")) {
+    if (!p.fingerprint.empty() && (prop == "ro.build.type" || ends_with(prop, ".build.type"))) {
         outValue = "user"; return true;
     }
-    if (prop == "ro.build.tags") {
+    if (!p.fingerprint.empty() && (prop == "ro.build.tags" || ends_with(prop, ".build.tags"))) {
         outValue = "release-keys"; return true;
     }
     return false;
@@ -132,15 +201,46 @@ typedef void (*T_Callback)(void*, const char*, const char*, uint32_t);
 typedef void (*prop_read_cb_fn_t)(const prop_info*, T_Callback, void*);
 typedef int (*prop_get_fn_t)(const char*, char*);
 typedef int (*prop_read_fn_t)(const prop_info*, char*, char*);
+typedef const prop_info* (*prop_find_fn_t)(const char*);
+typedef uint32_t (*prop_serial_fn_t)(const prop_info*);
 
-static prop_read_cb_fn_t o_system_property_read_callback = nullptr;
+struct FakePropEntry {
+    std::string name;
+    std::string value;
+};
 
-static prop_get_fn_t o_system_property_get = nullptr;
+static std::mutex g_fake_prop_mutex;
+static std::unordered_map<std::string, const prop_info*> g_fake_by_name;
+static std::unordered_map<const prop_info*, std::unique_ptr<FakePropEntry>> g_fake_entries;
 
-static prop_read_fn_t o_system_property_read = nullptr;
+static const FakePropEntry* findFakeProp(const prop_info* pi) {
+    if (!pi) return nullptr;
+    std::lock_guard<std::mutex> lock(g_fake_prop_mutex);
+    auto it = g_fake_entries.find(pi);
+    return (it != g_fake_entries.end()) ? it->second.get() : nullptr;
+}
+
+static const prop_info* getOrCreateFakeProp(const char* name, const std::string& val) {
+    std::lock_guard<std::mutex> lock(g_fake_prop_mutex);
+    auto it = g_fake_by_name.find(name);
+    if (it != g_fake_by_name.end()) return it->second;
+    auto entry = std::make_unique<FakePropEntry>();
+    entry->name = name;
+    entry->value = val;
+    const prop_info* handle = reinterpret_cast<const prop_info*>(entry.get());
+    g_fake_by_name[name] = handle;
+    g_fake_entries[handle] = std::move(entry);
+    return handle;
+}
+
+static std::atomic<prop_read_cb_fn_t> g_direct_prop_read_cb{nullptr};
+static std::atomic<prop_get_fn_t> g_direct_prop_get{nullptr};
+static std::atomic<prop_read_fn_t> g_direct_prop_read{nullptr};
+static std::atomic<prop_find_fn_t> g_direct_prop_find{nullptr};
+static std::atomic<prop_serial_fn_t> g_direct_prop_serial{nullptr};
+
 struct PropCallContext {
     T_Callback  realCallback;
-
     void*       realCookie;
 };
 
@@ -160,73 +260,181 @@ static void my_modify_callback(void* cookie, const char* name, const char* value
 }
 
 static void my_system_property_read_callback(const prop_info* pi, T_Callback callback,
-
                                               void* cookie) {
-    if (!o_system_property_read_callback) {
-        if (callback) callback(cookie, "", "", 0);
+    BYTEHOOK_STACK_SCOPE();
+    if (const FakePropEntry* fake = findFakeProp(pi)) {
+        if (callback) callback(cookie, fake->name.c_str(), fake->value.c_str(), 1);
         return;
     }
     if (pi && callback) {
         PropCallContext ctx{ callback, cookie };
-        o_system_property_read_callback(pi, my_modify_callback, &ctx);
+        BYTEHOOK_CALL_PREV(my_system_property_read_callback, pi, my_modify_callback, &ctx);
     } else {
-        o_system_property_read_callback(pi, callback, cookie);
+        BYTEHOOK_CALL_PREV(my_system_property_read_callback, pi, callback, cookie);
     }
 }
 
-static int my_system_property_get(const char* name, char* value) {
-    if (!name || !value) {
-        if (o_system_property_get) return o_system_property_get(name, value);
-        return 0;
+static void my_direct_system_property_read_callback(const prop_info* pi, T_Callback callback,
+                                                     void* cookie) {
+    if (const FakePropEntry* fake = findFakeProp(pi)) {
+        if (callback) callback(cookie, fake->name.c_str(), fake->value.c_str(), 1);
+        return;
     }
-
-    std::string spoofedVal;
-    if (getSpoofedValue(name, spoofedVal)) {
-        LOGD("SysPropHook: __system_property_get [%s]: -> '%s'", name, spoofedVal.c_str());
-        strncpy(value, spoofedVal.c_str(), PROP_VALUE_MAX - 1);
-        value[PROP_VALUE_MAX - 1] = '\0';
-        return spoofedVal.length();
+    auto fn = g_direct_prop_read_cb.load(std::memory_order_acquire);
+    if (!fn) return;
+    if (pi && callback) {
+        PropCallContext ctx{ callback, cookie };
+        fn(pi, my_modify_callback, &ctx);
+    } else {
+        fn(pi, callback, cookie);
     }
-    if (o_system_property_get) {
-        return o_system_property_get(name, value);
-    }
-    return 0;
 }
 
-static int my_system_property_read(const prop_info* pi, char* name, char* value) {
-    if (!o_system_property_read) return 0;
+static int copyPropValue(char* dst, const std::string& val) {
+    const size_t maxLen = PROP_VALUE_MAX - 1;
+    const size_t copyLen = std::min(val.length(), maxLen);
+    if (dst) {
+        memcpy(dst, val.data(), copyLen);
+        dst[copyLen] = '\0';
+    }
+    return static_cast<int>(copyLen);
+}
 
-    int ret = o_system_property_read(pi, name, value);
-    if (ret == 0 && name && value) {
+static int readFakePropEntry(const FakePropEntry* fake, char* name, char* value) {
+    if (name) {
+        size_t nLen = std::min(fake->name.size(), static_cast<size_t>(PROP_NAME_MAX - 1));
+        memcpy(name, fake->name.data(), nLen);
+        name[nLen] = '\0';
+    }
+    return copyPropValue(value, fake->value);
+}
 
+static int rewriteSpoofedPropRead(int ret, const char* name, char* value) {
+    if (ret >= 0 && name && value) {
         std::string spoofedVal;
         if (getSpoofedValue(name, spoofedVal)) {
             LOGD("SysPropHook: __system_property_read [%s]: -> '%s'", name, spoofedVal.c_str());
-            strncpy(value, spoofedVal.c_str(), PROP_VALUE_MAX - 1);
-            value[PROP_VALUE_MAX - 1] = '\0';
+            return copyPropValue(value, spoofedVal);
         }
     }
     return ret;
 }
 
+static int my_system_property_get(const char* name, char* value) {
+    BYTEHOOK_STACK_SCOPE();
+    if (!name || !value) {
+        return BYTEHOOK_CALL_PREV(my_system_property_get, name, value);
+    }
+
+    std::string spoofedVal;
+    if (getSpoofedValue(name, spoofedVal)) {
+        LOGD("SysPropHook: __system_property_get [%s]: -> '%s'", name, spoofedVal.c_str());
+        return copyPropValue(value, spoofedVal);
+    }
+    return BYTEHOOK_CALL_PREV(my_system_property_get, name, value);
+}
+
+static int my_direct_system_property_get(const char* name, char* value) {
+    if (name && value) {
+        std::string spoofedVal;
+        if (getSpoofedValue(name, spoofedVal)) {
+            return copyPropValue(value, spoofedVal);
+        }
+    }
+    auto fn = g_direct_prop_get.load(std::memory_order_acquire);
+    return fn ? fn(name, value) : 0;
+}
+
+static int my_system_property_read(const prop_info* pi, char* name, char* value) {
+    BYTEHOOK_STACK_SCOPE();
+    if (const FakePropEntry* fake = findFakeProp(pi)) {
+        return readFakePropEntry(fake, name, value);
+    }
+    int ret = BYTEHOOK_CALL_PREV(my_system_property_read, pi, name, value);
+    return rewriteSpoofedPropRead(ret, name, value);
+}
+
+static int my_direct_system_property_read(const prop_info* pi, char* name, char* value) {
+    if (const FakePropEntry* fake = findFakeProp(pi)) {
+        return readFakePropEntry(fake, name, value);
+    }
+    auto fn = g_direct_prop_read.load(std::memory_order_acquire);
+    int ret = fn ? fn(pi, name, value) : -1;
+    return rewriteSpoofedPropRead(ret, name, value);
+}
+
+static const prop_info* my_system_property_find(const char* name) {
+    BYTEHOOK_STACK_SCOPE();
+    const prop_info* pi = BYTEHOOK_CALL_PREV(my_system_property_find, name);
+    if (!pi && name) {
+        std::string spoofedVal;
+        if (getSpoofedValue(name, spoofedVal)) {
+            return getOrCreateFakeProp(name, spoofedVal);
+        }
+    }
+    return pi;
+}
+
+static const prop_info* my_direct_system_property_find(const char* name) {
+    auto fn = g_direct_prop_find.load(std::memory_order_acquire);
+    const prop_info* pi = fn ? fn(name) : nullptr;
+    if (!pi && name) {
+        std::string spoofedVal;
+        if (getSpoofedValue(name, spoofedVal)) {
+            return getOrCreateFakeProp(name, spoofedVal);
+        }
+    }
+    return pi;
+}
+
+static uint32_t my_system_property_serial(const prop_info* pi) {
+    BYTEHOOK_STACK_SCOPE();
+    if (findFakeProp(pi)) return 1;
+    return BYTEHOOK_CALL_PREV(my_system_property_serial, pi);
+}
+
+static uint32_t my_direct_system_property_serial(const prop_info* pi) {
+    if (findFakeProp(pi)) return 1;
+    auto fn = g_direct_prop_serial.load(std::memory_order_acquire);
+    return fn ? fn(pi) : 0;
+}
+
+static void* my_dlsym(void* handle, const char* symbol) {
+    BYTEHOOK_STACK_SCOPE();
+    void* orig = BYTEHOOK_CALL_PREV(my_dlsym, handle, symbol);
+    if (!orig || !symbol) return orig;
+    if (strcmp(symbol, "__system_property_get") == 0) {
+        g_direct_prop_get.store(reinterpret_cast<prop_get_fn_t>(orig), std::memory_order_release);
+        return reinterpret_cast<void*>(my_direct_system_property_get);
+    }
+    if (strcmp(symbol, "__system_property_read_callback") == 0) {
+        g_direct_prop_read_cb.store(reinterpret_cast<prop_read_cb_fn_t>(orig), std::memory_order_release);
+        return reinterpret_cast<void*>(my_direct_system_property_read_callback);
+    }
+    if (strcmp(symbol, "__system_property_read") == 0) {
+        g_direct_prop_read.store(reinterpret_cast<prop_read_fn_t>(orig), std::memory_order_release);
+        return reinterpret_cast<void*>(my_direct_system_property_read);
+    }
+    if (strcmp(symbol, "__system_property_find") == 0) {
+        g_direct_prop_find.store(reinterpret_cast<prop_find_fn_t>(orig), std::memory_order_release);
+        return reinterpret_cast<void*>(my_direct_system_property_find);
+    }
+    if (strcmp(symbol, "__system_property_serial") == 0) {
+        g_direct_prop_serial.store(reinterpret_cast<prop_serial_fn_t>(orig), std::memory_order_release);
+        return reinterpret_cast<void*>(my_direct_system_property_serial);
+    }
+    return orig;
+}
+
 static void on_hook_status(bytehook_stub_t , int status_code,
                            const char* caller_path, const char* sym_name,
-
                            void* , void* prev_func, void* ) {
     if (status_code == BYTEHOOK_STATUS_CODE_OK) {
-        if (prev_func) {
-            if (strcmp(sym_name, "__system_property_read_callback") == 0 && !o_system_property_read_callback) {
-                o_system_property_read_callback = reinterpret_cast<prop_read_cb_fn_t>(prev_func);
-            } else if (strcmp(sym_name, "__system_property_get") == 0 && !o_system_property_get) {
-                o_system_property_get = reinterpret_cast<prop_get_fn_t>(prev_func);
-            } else if (strcmp(sym_name, "__system_property_read") == 0 && !o_system_property_read) {
-                o_system_property_read = reinterpret_cast<prop_read_fn_t>(prev_func);
-            }
-        }
         LOGI("SysPropHook: hook OK for %s in '%s' (prev=%p)",
              sym_name, caller_path ? caller_path : "?", prev_func);
-    } else {
-        LOGE("SysPropHook: hook FAILED for %s in '%s' (status=%d)",
+    } else if (status_code != BYTEHOOK_STATUS_CODE_NOSYM &&
+               status_code != BYTEHOOK_STATUS_CODE_IGNORE) {
+        LOGW("SysPropHook: hook FAILED for %s in '%s' (status=%d)",
              sym_name, caller_path ? caller_path : "?", status_code);
     }
 }
@@ -237,27 +445,6 @@ bool SysPropHook::onEnable(const Context& ) {
     if (ret != 0) {
         LOGE("SysPropHook: bytehook_init failed (%d)", ret);
         return false;
-    }
-    if (!o_system_property_read_callback) {
-
-        void* rawFn = dlsym(RTLD_DEFAULT, "__system_property_read_callback");
-        if (rawFn) {
-            o_system_property_read_callback = reinterpret_cast<prop_read_cb_fn_t>(rawFn);
-        }
-    }
-    if (!o_system_property_get) {
-
-        void* rawFn = dlsym(RTLD_DEFAULT, "__system_property_get");
-        if (rawFn) {
-            o_system_property_get = reinterpret_cast<prop_get_fn_t>(rawFn);
-        }
-    }
-    if (!o_system_property_read) {
-
-        void* rawFn = dlsym(RTLD_DEFAULT, "__system_property_read");
-        if (rawFn) {
-            o_system_property_read = reinterpret_cast<prop_read_fn_t>(rawFn);
-        }
     }
     bytehook_hook_all(
         nullptr,                   
@@ -278,6 +465,27 @@ bool SysPropHook::onEnable(const Context& ) {
         "__system_property_read",
         reinterpret_cast<void*>(my_system_property_read),
         on_hook_status,
+        nullptr
+    );
+    bytehook_hook_all(
+        nullptr,
+        "__system_property_find",
+        reinterpret_cast<void*>(my_system_property_find),
+        on_hook_status,
+        nullptr
+    );
+    bytehook_hook_all(
+        nullptr,
+        "__system_property_serial",
+        reinterpret_cast<void*>(my_system_property_serial),
+        on_hook_status,
+        nullptr
+    );
+    bytehook_hook_all(
+        nullptr,
+        "dlsym",
+        reinterpret_cast<void*>(my_dlsym),
+        nullptr,
         nullptr
     );
     LOGI("SysPropHook: active (model='%s', cpu_only=%d)",

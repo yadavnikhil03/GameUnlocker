@@ -1,6 +1,8 @@
 #include "GpuHook.hpp"
 #include "logger.hpp"
 #include "SysPropHook.hpp"
+#include <atomic>
+#include <cstring>
 #include <dlfcn.h>
 #include <bytehook.h>
 
@@ -26,163 +28,203 @@ struct VkPhysicalDeviceProperties2 {
 namespace gameunlocker {
 
 static const char* spoofed_gl_vendor() {
-
     static std::string cached;
-    if (cached.empty()) {
+    static bool initialized = false;
+    if (!initialized) {
+        initialized = true;
         auto profileOpt = SysPropHook::getProfile();
         if (profileOpt.has_value() && !profileOpt.value().gl_vendor.empty()) {
             cached = profileOpt.value().gl_vendor;
-        } else {
-            cached = "Qualcomm";
         }
     }
-    return cached.c_str();
+    return cached.empty() ? nullptr : cached.c_str();
 }
 
 static const char* spoofed_gl_renderer() {
-
     static std::string cached;
-    if (cached.empty()) {
+    static bool initialized = false;
+    if (!initialized) {
+        initialized = true;
         auto profileOpt = SysPropHook::getProfile();
         if (profileOpt.has_value() && !profileOpt.value().gl_renderer.empty()) {
             cached = profileOpt.value().gl_renderer;
-        } else {
-            cached = "Adreno (TM) 750";
         }
     }
-    return cached.c_str();
+    return cached.empty() ? nullptr : cached.c_str();
 }
 
 static uint32_t spoofed_vk_vendor_id() {
-
-    std::string vendor = spoofed_gl_vendor();
+    const char* v = spoofed_gl_vendor();
+    if (!v) return 0;
+    std::string vendor(v);
     if (vendor.find("Qualcomm") != std::string::npos) return 0x5143;
     if (vendor.find("ARM") != std::string::npos) return 0x13B5;
     if (vendor.find("Imagination") != std::string::npos) return 0x1010;
-    return 0x5143; 
+    return 0x5143;
 }
 
 static uint32_t spoofed_vk_device_id() {
-
-    std::string vendor = spoofed_gl_vendor();
-    if (vendor.find("Qualcomm") != std::string::npos) return 0x07050000; 
-    if (vendor.find("ARM") != std::string::npos) return 0x7150; 
+    const char* v = spoofed_gl_vendor();
+    if (!v) return 0;
+    std::string vendor(v);
+    if (vendor.find("Qualcomm") != std::string::npos) return 0x07050000;
+    if (vendor.find("ARM") != std::string::npos) return 0x7150;
     return 0x0;
 }
 
 static jstring (*orig_GLES20_glGetString)(JNIEnv*, jclass, jint) = nullptr;
-
 static jstring (*orig_GLES30_glGetString)(JNIEnv*, jclass, jint) = nullptr;
-
 static jstring (*orig_GLES31_glGetString)(JNIEnv*, jclass, jint) = nullptr;
-
 static jstring (*orig_GLES32_glGetString)(JNIEnv*, jclass, jint) = nullptr;
 
+static jstring handleJniGlGetString(JNIEnv* env, jclass clazz, jint name,
+                                    jstring (*orig)(JNIEnv*, jclass, jint)) {
+    if (name == GL_VENDOR) {
+        if (const char* v = spoofed_gl_vendor()) return env->NewStringUTF(v);
+    }
+    if (name == GL_RENDERER) {
+        if (const char* r = spoofed_gl_renderer()) return env->NewStringUTF(r);
+    }
+    return orig ? orig(env, clazz, name) : nullptr;
+}
+
 static jstring my_GLES20_glGetString(JNIEnv* env, jclass clazz, jint name) {
-    if (name == GL_VENDOR)   return env->NewStringUTF(spoofed_gl_vendor());
-    if (name == GL_RENDERER) return env->NewStringUTF(spoofed_gl_renderer());
-    if (orig_GLES20_glGetString) return orig_GLES20_glGetString(env, clazz, name);
-    return nullptr;
+    return handleJniGlGetString(env, clazz, name, orig_GLES20_glGetString);
 }
 
 static jstring my_GLES30_glGetString(JNIEnv* env, jclass clazz, jint name) {
-    if (name == GL_VENDOR)   return env->NewStringUTF(spoofed_gl_vendor());
-    if (name == GL_RENDERER) return env->NewStringUTF(spoofed_gl_renderer());
-    if (orig_GLES30_glGetString) return orig_GLES30_glGetString(env, clazz, name);
-    return nullptr;
+    return handleJniGlGetString(env, clazz, name, orig_GLES30_glGetString);
 }
 
 static jstring my_GLES31_glGetString(JNIEnv* env, jclass clazz, jint name) {
-    if (name == GL_VENDOR)   return env->NewStringUTF(spoofed_gl_vendor());
-    if (name == GL_RENDERER) return env->NewStringUTF(spoofed_gl_renderer());
-    if (orig_GLES31_glGetString) return orig_GLES31_glGetString(env, clazz, name);
-    return nullptr;
+    return handleJniGlGetString(env, clazz, name, orig_GLES31_glGetString);
 }
 
 static jstring my_GLES32_glGetString(JNIEnv* env, jclass clazz, jint name) {
-    if (name == GL_VENDOR)   return env->NewStringUTF(spoofed_gl_vendor());
-    if (name == GL_RENDERER) return env->NewStringUTF(spoofed_gl_renderer());
-    if (orig_GLES32_glGetString) return orig_GLES32_glGetString(env, clazz, name);
-    return nullptr;
+    return handleJniGlGetString(env, clazz, name, orig_GLES32_glGetString);
 }
+
 typedef const unsigned char* (*native_glGetString_t)(unsigned int);
+static std::atomic<native_glGetString_t> g_direct_glGetString{nullptr};
 
-static native_glGetString_t orig_native_glGetString = nullptr;
-
-static const unsigned char* my_native_glGetString(unsigned int name) {
+static const unsigned char* my_direct_glGetString(unsigned int name) {
     if (name == GL_VENDOR) {
-        return reinterpret_cast<const unsigned char*>(spoofed_gl_vendor());
+        if (const char* v = spoofed_gl_vendor()) return reinterpret_cast<const unsigned char*>(v);
     }
     if (name == GL_RENDERER) {
-        return reinterpret_cast<const unsigned char*>(spoofed_gl_renderer());
+        if (const char* r = spoofed_gl_renderer()) return reinterpret_cast<const unsigned char*>(r);
     }
-    if (orig_native_glGetString) {
-        return orig_native_glGetString(name);
-    }
-    BYTEHOOK_CALL_PREV(my_native_glGetString, name);
-    return nullptr;
+    auto fn = g_direct_glGetString.load(std::memory_order_acquire);
+    return fn ? fn(name) : nullptr;
 }
 
-static void on_native_gl_hooked(bytehook_stub_t stub, int status, const char* caller_path,
-                                 const char* sym_name, void* new_func, void* prev_func, void* arg) {
+static const unsigned char* my_native_glGetString(unsigned int name) {
+    BYTEHOOK_STACK_SCOPE();
+    if (name == GL_VENDOR) {
+        if (const char* v = spoofed_gl_vendor()) return reinterpret_cast<const unsigned char*>(v);
+    }
+    if (name == GL_RENDERER) {
+        if (const char* r = spoofed_gl_renderer()) return reinterpret_cast<const unsigned char*>(r);
+    }
+    return BYTEHOOK_CALL_PREV(my_native_glGetString, name);
+}
+
+static void on_native_gl_hooked(bytehook_stub_t , int status, const char* caller_path,
+                                 const char* , void* , void* prev_func, void* ) {
     if (status == BYTEHOOK_STATUS_CODE_OK) {
-        if (prev_func && !orig_native_glGetString) {
-            orig_native_glGetString = reinterpret_cast<native_glGetString_t>(prev_func);
-        }
         LOGI("GpuHook: native glGetString hook OK in '%s' (prev=%p)",
              caller_path ? caller_path : "?", prev_func);
-    } else {
+    } else if (status != BYTEHOOK_STATUS_CODE_NOSYM && status != BYTEHOOK_STATUS_CODE_IGNORE) {
         LOGW("GpuHook: native glGetString hook failed in '%s' (status=%d)",
              caller_path ? caller_path : "?", status);
     }
 }
+
 typedef void (*native_vkGetPhysicalDeviceProperties_t)(void*, VkPhysicalDeviceProperties*);
-
-static native_vkGetPhysicalDeviceProperties_t orig_vkGetPhysicalDeviceProperties = nullptr;
-
-static void my_vkGetPhysicalDeviceProperties(void* physicalDevice, VkPhysicalDeviceProperties* pProperties) {
-    if (orig_vkGetPhysicalDeviceProperties) {
-        orig_vkGetPhysicalDeviceProperties(physicalDevice, pProperties);
-    } else {
-        BYTEHOOK_CALL_PREV(my_vkGetPhysicalDeviceProperties, physicalDevice, pProperties);
-    }
-    if (pProperties) {
-        strncpy(pProperties->deviceName, spoofed_gl_renderer(), VK_MAX_PHYSICAL_DEVICE_NAME_SIZE - 1);
-        pProperties->deviceName[VK_MAX_PHYSICAL_DEVICE_NAME_SIZE - 1] = '\0';
-        pProperties->vendorID = spoofed_vk_vendor_id();
-        pProperties->deviceID = spoofed_vk_device_id();
-    }
-}
 typedef void (*native_vkGetPhysicalDeviceProperties2_t)(void*, VkPhysicalDeviceProperties2*);
 
-static native_vkGetPhysicalDeviceProperties2_t orig_vkGetPhysicalDeviceProperties2 = nullptr;
+static std::atomic<native_vkGetPhysicalDeviceProperties_t> g_direct_vkProps{nullptr};
+static std::atomic<native_vkGetPhysicalDeviceProperties2_t> g_direct_vkProps2{nullptr};
 
-static void my_vkGetPhysicalDeviceProperties2(void* physicalDevice, VkPhysicalDeviceProperties2* pProperties) {
-    if (orig_vkGetPhysicalDeviceProperties2) {
-        orig_vkGetPhysicalDeviceProperties2(physicalDevice, pProperties);
-    } else {
-        BYTEHOOK_CALL_PREV(my_vkGetPhysicalDeviceProperties2, physicalDevice, pProperties);
+static void applyVulkanSpoof(VkPhysicalDeviceProperties* pProperties) {
+    if (!pProperties) return;
+    if (const char* r = spoofed_gl_renderer()) {
+        strncpy(pProperties->deviceName, r, VK_MAX_PHYSICAL_DEVICE_NAME_SIZE - 1);
+        pProperties->deviceName[VK_MAX_PHYSICAL_DEVICE_NAME_SIZE - 1] = '\0';
     }
-    if (pProperties) {
-        strncpy(pProperties->properties.deviceName, spoofed_gl_renderer(), VK_MAX_PHYSICAL_DEVICE_NAME_SIZE - 1);
-        pProperties->properties.deviceName[VK_MAX_PHYSICAL_DEVICE_NAME_SIZE - 1] = '\0';
-        pProperties->properties.vendorID = spoofed_vk_vendor_id();
-        pProperties->properties.deviceID = spoofed_vk_device_id();
+    if (uint32_t vid = spoofed_vk_vendor_id()) {
+        pProperties->vendorID = vid;
+    }
+    if (uint32_t did = spoofed_vk_device_id()) {
+        pProperties->deviceID = did;
     }
 }
 
-static void on_native_vk_hooked(bytehook_stub_t stub, int status, const char* caller_path,
-                                 const char* sym_name, void* new_func, void* prev_func, void* arg) {
+static void my_direct_vkGetPhysicalDeviceProperties(void* physicalDevice, VkPhysicalDeviceProperties* pProperties) {
+    auto fn = g_direct_vkProps.load(std::memory_order_acquire);
+    if (fn) fn(physicalDevice, pProperties);
+    applyVulkanSpoof(pProperties);
+}
+
+static void my_direct_vkGetPhysicalDeviceProperties2(void* physicalDevice, VkPhysicalDeviceProperties2* pProperties) {
+    auto fn = g_direct_vkProps2.load(std::memory_order_acquire);
+    if (fn) fn(physicalDevice, pProperties);
+    if (pProperties) applyVulkanSpoof(&pProperties->properties);
+}
+
+static void my_vkGetPhysicalDeviceProperties(void* physicalDevice, VkPhysicalDeviceProperties* pProperties) {
+    BYTEHOOK_STACK_SCOPE();
+    BYTEHOOK_CALL_PREV(my_vkGetPhysicalDeviceProperties, physicalDevice, pProperties);
+    applyVulkanSpoof(pProperties);
+}
+
+static void my_vkGetPhysicalDeviceProperties2(void* physicalDevice, VkPhysicalDeviceProperties2* pProperties) {
+    BYTEHOOK_STACK_SCOPE();
+    BYTEHOOK_CALL_PREV(my_vkGetPhysicalDeviceProperties2, physicalDevice, pProperties);
+    if (pProperties) applyVulkanSpoof(&pProperties->properties);
+}
+
+static void on_native_vk_hooked(bytehook_stub_t , int status, const char* caller_path,
+                                 const char* sym_name, void* , void* , void* ) {
     if (status == BYTEHOOK_STATUS_CODE_OK) {
-        if (prev_func) {
-            if (strcmp(sym_name, "vkGetPhysicalDeviceProperties") == 0 && !orig_vkGetPhysicalDeviceProperties) {
-                orig_vkGetPhysicalDeviceProperties = reinterpret_cast<native_vkGetPhysicalDeviceProperties_t>(prev_func);
-            } else if ((strcmp(sym_name, "vkGetPhysicalDeviceProperties2") == 0 || strcmp(sym_name, "vkGetPhysicalDeviceProperties2KHR") == 0) && !orig_vkGetPhysicalDeviceProperties2) {
-                orig_vkGetPhysicalDeviceProperties2 = reinterpret_cast<native_vkGetPhysicalDeviceProperties2_t>(prev_func);
-            }
-        }
         LOGI("GpuHook: native %s hook OK in '%s'", sym_name, caller_path ? caller_path : "?");
     }
+}
+
+typedef void (*egl_proc_fn_t)(void);
+
+static egl_proc_fn_t my_eglGetProcAddress(const char* procname) {
+    BYTEHOOK_STACK_SCOPE();
+    egl_proc_fn_t orig = BYTEHOOK_CALL_PREV(my_eglGetProcAddress, procname);
+    if (procname && orig && strcmp(procname, "glGetString") == 0) {
+        g_direct_glGetString.store(reinterpret_cast<native_glGetString_t>(orig), std::memory_order_release);
+        return reinterpret_cast<egl_proc_fn_t>(my_direct_glGetString);
+    }
+    return orig;
+}
+
+static egl_proc_fn_t resolveVulkanProcHook(const char* pName, egl_proc_fn_t orig) {
+    if (!pName || !orig) return orig;
+    if (strcmp(pName, "vkGetPhysicalDeviceProperties") == 0) {
+        g_direct_vkProps.store(reinterpret_cast<native_vkGetPhysicalDeviceProperties_t>(orig), std::memory_order_release);
+        return reinterpret_cast<egl_proc_fn_t>(my_direct_vkGetPhysicalDeviceProperties);
+    }
+    if (strcmp(pName, "vkGetPhysicalDeviceProperties2") == 0 ||
+        strcmp(pName, "vkGetPhysicalDeviceProperties2KHR") == 0) {
+        g_direct_vkProps2.store(reinterpret_cast<native_vkGetPhysicalDeviceProperties2_t>(orig), std::memory_order_release);
+        return reinterpret_cast<egl_proc_fn_t>(my_direct_vkGetPhysicalDeviceProperties2);
+    }
+    return orig;
+}
+
+static egl_proc_fn_t my_vkGetInstanceProcAddr(void* instance, const char* pName) {
+    BYTEHOOK_STACK_SCOPE();
+    return resolveVulkanProcHook(pName, BYTEHOOK_CALL_PREV(my_vkGetInstanceProcAddr, instance, pName));
+}
+
+static egl_proc_fn_t my_vkGetDeviceProcAddr(void* device, const char* pName) {
+    BYTEHOOK_STACK_SCOPE();
+    return resolveVulkanProcHook(pName, BYTEHOOK_CALL_PREV(my_vkGetDeviceProcAddr, device, pName));
 }
 
 bool GpuHook::onEnable(const Context& ctx) {
@@ -194,46 +236,32 @@ bool GpuHook::onEnable(const Context& ctx) {
     }
 
     bool anyJniHooked = false;
-    JNINativeMethod gles20_methods[] = {
-        {"glGetString", "(I)Ljava/lang/String;", reinterpret_cast<void*>(my_GLES20_glGetString)}
+    struct GlTarget {
+        const char* className;
+        jstring (*proxy)(JNIEnv*, jclass, jint);
+        jstring (**orig)(JNIEnv*, jclass, jint);
     };
-    api->hookJniNativeMethods(env, "android/opengl/GLES20", gles20_methods, 1);
-    if (gles20_methods[0].fnPtr) {
-        orig_GLES20_glGetString = reinterpret_cast<jstring (*)(JNIEnv*, jclass, jint)>(gles20_methods[0].fnPtr);
-        anyJniHooked = true;
-    } else {
-        LOGW("GpuHook: GLES20 glGetString hook target not found");
-    }
-    JNINativeMethod gles30_methods[] = {
-        {"glGetString", "(I)Ljava/lang/String;", reinterpret_cast<void*>(my_GLES30_glGetString)}
+    const GlTarget targets[] = {
+        {"android/opengl/GLES20", my_GLES20_glGetString, &orig_GLES20_glGetString},
+        {"android/opengl/GLES30", my_GLES30_glGetString, &orig_GLES30_glGetString},
+        {"android/opengl/GLES31", my_GLES31_glGetString, &orig_GLES31_glGetString},
+        {"android/opengl/GLES32", my_GLES32_glGetString, &orig_GLES32_glGetString},
     };
-    api->hookJniNativeMethods(env, "android/opengl/GLES30", gles30_methods, 1);
-    if (gles30_methods[0].fnPtr) {
-        orig_GLES30_glGetString = reinterpret_cast<jstring (*)(JNIEnv*, jclass, jint)>(gles30_methods[0].fnPtr);
-        anyJniHooked = true;
-    } else {
-        LOGW("GpuHook: GLES30 glGetString hook target not found");
-    }
-    JNINativeMethod gles31_methods[] = {
-        {"glGetString", "(I)Ljava/lang/String;", reinterpret_cast<void*>(my_GLES31_glGetString)}
-    };
-    api->hookJniNativeMethods(env, "android/opengl/GLES31", gles31_methods, 1);
-    if (gles31_methods[0].fnPtr) {
-        orig_GLES31_glGetString = reinterpret_cast<jstring (*)(JNIEnv*, jclass, jint)>(gles31_methods[0].fnPtr);
-        anyJniHooked = true;
-    }
-    JNINativeMethod gles32_methods[] = {
-        {"glGetString", "(I)Ljava/lang/String;", reinterpret_cast<void*>(my_GLES32_glGetString)}
-    };
-    api->hookJniNativeMethods(env, "android/opengl/GLES32", gles32_methods, 1);
-    if (gles32_methods[0].fnPtr) {
-        orig_GLES32_glGetString = reinterpret_cast<jstring (*)(JNIEnv*, jclass, jint)>(gles32_methods[0].fnPtr);
-        anyJniHooked = true;
+    for (const auto& t : targets) {
+        JNINativeMethod method = {"glGetString", "(I)Ljava/lang/String;", reinterpret_cast<void*>(t.proxy)};
+        api->hookJniNativeMethods(env, t.className, &method, 1);
+        if (method.fnPtr) {
+            *t.orig = reinterpret_cast<jstring (*)(JNIEnv*, jclass, jint)>(method.fnPtr);
+            anyJniHooked = true;
+        }
     }
     bytehook_init(BYTEHOOK_MODE_AUTOMATIC, false);
     bytehook_hook_all(nullptr, "glGetString",
                       reinterpret_cast<void*>(my_native_glGetString),
                       on_native_gl_hooked, nullptr);
+    bytehook_hook_all(nullptr, "eglGetProcAddress",
+                      reinterpret_cast<void*>(my_eglGetProcAddress),
+                      nullptr, nullptr);
     bytehook_hook_all(nullptr, "vkGetPhysicalDeviceProperties",
                       reinterpret_cast<void*>(my_vkGetPhysicalDeviceProperties),
                       on_native_vk_hooked, nullptr);
@@ -243,8 +271,16 @@ bool GpuHook::onEnable(const Context& ctx) {
     bytehook_hook_all(nullptr, "vkGetPhysicalDeviceProperties2KHR",
                       reinterpret_cast<void*>(my_vkGetPhysicalDeviceProperties2),
                       on_native_vk_hooked, nullptr);
+    bytehook_hook_all(nullptr, "vkGetInstanceProcAddr",
+                      reinterpret_cast<void*>(my_vkGetInstanceProcAddr),
+                      nullptr, nullptr);
+    bytehook_hook_all(nullptr, "vkGetDeviceProcAddr",
+                      reinterpret_cast<void*>(my_vkGetDeviceProcAddr),
+                      nullptr, nullptr);
     LOGI("GpuHook: vendor='%s' renderer='%s' (JNI hooked=%d, native hooks requested)",
-         spoofed_gl_vendor(), spoofed_gl_renderer(), anyJniHooked ? 1 : 0);
+         spoofed_gl_vendor() ? spoofed_gl_vendor() : "(none)",
+         spoofed_gl_renderer() ? spoofed_gl_renderer() : "(none)",
+         anyJniHooked ? 1 : 0);
     return true;
 }
 REGISTER_HOOK(GpuHook);

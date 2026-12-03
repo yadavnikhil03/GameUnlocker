@@ -50,54 +50,33 @@ bool ConfigManager::globalInit(const Context& ctx) {
 bool ConfigManager::parseJson(const std::string& jsonString) {
     try {
         json j = json::parse(jsonString);
+        auto readStr = [](const json& obj, const char* field, std::string& out) {
+            if (obj.contains(field) && obj[field].is_string()) {
+                out = obj[field].get<std::string>();
+            }
+        };
+
         if (j.contains("profiles") && j["profiles"].is_object()) {
             for (auto& [key, val] : j["profiles"].items()) {
                 if (!val.is_object()) continue;
                 DeviceProfile profile;
-                if (!val.contains("MANUFACTURER") || !val["MANUFACTURER"].is_string() ||
-                    !val.contains("BRAND") || !val["BRAND"].is_string() ||
-                    !val.contains("MODEL") || !val["MODEL"].is_string() ||
-                    !val.contains("DEVICE") || !val["DEVICE"].is_string() ||
-                    !val.contains("PRODUCT") || !val["PRODUCT"].is_string() ||
-                    !val.contains("FINGERPRINT") || !val["FINGERPRINT"].is_string()) {
-                    LOGW("Config: skipping malformed profile '%s' (missing required fields)", key.c_str());
-                    continue;
-                }
-                profile.manufacturer = val["MANUFACTURER"].get<std::string>();
-                profile.brand = val["BRAND"].get<std::string>();
-                profile.model = val["MODEL"].get<std::string>();
-                profile.device = val["DEVICE"].get<std::string>();
-                profile.product = val["PRODUCT"].get<std::string>();
-                profile.fingerprint = val["FINGERPRINT"].get<std::string>();
+                readStr(val, "MANUFACTURER",     profile.manufacturer);
+                readStr(val, "BRAND",            profile.brand);
+                readStr(val, "MODEL",            profile.model);
+                readStr(val, "DEVICE",           profile.device);
+                readStr(val, "PRODUCT",          profile.product);
+                readStr(val, "FINGERPRINT",      profile.fingerprint);
+                readStr(val, "BOARD",            profile.board);
+                readStr(val, "HARDWARE",         profile.hardware);
+                readStr(val, "GL_VENDOR",        profile.gl_vendor);
+                readStr(val, "GL_RENDERER",      profile.gl_renderer);
+                readStr(val, "SOC_MODEL",        profile.soc_model);
+                readStr(val, "SOC_MANUFACTURER", profile.soc_manufacturer);
+                readStr(val, "SOC_ID",           profile.soc_id);
+                readStr(val, "ANDROID_VERSION",  profile.android_version);
+                readStr(val, "SECURITY_PATCH",   profile.security_patch);
                 if (val.contains("BRAND_FOR_DEVICE") && val["BRAND_FOR_DEVICE"].is_string()) {
                     profile.brand_for_device = val["BRAND_FOR_DEVICE"].get<std::string>();
-                }
-                if (val.contains("BOARD") && val["BOARD"].is_string()) {
-                    profile.board = val["BOARD"].get<std::string>();
-                }
-                if (val.contains("HARDWARE") && val["HARDWARE"].is_string()) {
-                    profile.hardware = val["HARDWARE"].get<std::string>();
-                }
-                if (val.contains("GL_VENDOR") && val["GL_VENDOR"].is_string()) {
-                    profile.gl_vendor = val["GL_VENDOR"].get<std::string>();
-                }
-                if (val.contains("GL_RENDERER") && val["GL_RENDERER"].is_string()) {
-                    profile.gl_renderer = val["GL_RENDERER"].get<std::string>();
-                }
-                if (val.contains("SOC_MODEL") && val["SOC_MODEL"].is_string()) {
-                    profile.soc_model = val["SOC_MODEL"].get<std::string>();
-                }
-                if (val.contains("SOC_MANUFACTURER") && val["SOC_MANUFACTURER"].is_string()) {
-                    profile.soc_manufacturer = val["SOC_MANUFACTURER"].get<std::string>();
-                }
-                if (val.contains("SOC_ID") && val["SOC_ID"].is_string()) {
-                    profile.soc_id = val["SOC_ID"].get<std::string>();
-                }
-                if (val.contains("ANDROID_VERSION") && val["ANDROID_VERSION"].is_string()) {
-                    profile.android_version = val["ANDROID_VERSION"].get<std::string>();
-                }
-                if (val.contains("SECURITY_PATCH") && val["SECURITY_PATCH"].is_string()) {
-                    profile.security_patch = val["SECURITY_PATCH"].get<std::string>();
                 }
                 config_.profiles[key] = profile;
             }

@@ -1,24 +1,21 @@
 name: Build and Release GameUnlocker
 
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
 
 jobs:
   build:
     name: Build and Release Module
     runs-on: ubuntu-latest
-    env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    permissions:
+      contents: write
     
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v3
+        uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
@@ -26,7 +23,7 @@ jobs:
       - name: Setup Android NDK
         uses: nttld/setup-ndk@v1
         with:
-          ndk-version: r25c
+          ndk-version: r27c
 
       - name: Setup CMake
         uses: jwlawson/actions-setup-cmake@v1.14
@@ -40,7 +37,7 @@ jobs:
           cmake ../cpp \
             -DCMAKE_TOOLCHAIN_FILE=${ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake \
             -DANDROID_ABI=arm64-v8a \
-            -DANDROID_PLATFORM=android-27 \
+            -DANDROID_PLATFORM=android-21 \
             -DCMAKE_BUILD_TYPE=Release
           make
           cd ..
@@ -55,23 +52,18 @@ jobs:
           cmake ../cpp \
             -DCMAKE_TOOLCHAIN_FILE=${ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake \
             -DANDROID_ABI=armeabi-v7a \
-            -DANDROID_PLATFORM=android-27 \
+            -DANDROID_PLATFORM=android-21 \
             -DCMAKE_BUILD_TYPE=Release
           make
           cd ..
           cp build_arm32/libgameunlocker.so zygisk/armeabi-v7a.so
           cp build_arm32/gu_controller gu_controller_armv7
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: '8.4'
-
-      - name: Build Companion App
+      - name: Download jq binaries
         run: |
-          mkdir -p app/src/main/assets
-          cp webroot/index.html app/src/main/assets/
-          gradle assembleRelease
+          wget -qO jq_arm64 https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-linux-arm64
+          wget -qO jq_armv7 https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-linux-armhf
+          chmod +x jq_arm64 jq_armv7
 
       - name: Prepare Module Directory
         run: |
@@ -81,12 +73,14 @@ jobs:
           cp -r META-INF build_zip/
           cp -r zygisk build_zip/
           cp gu_controller_arm* build_zip/ || true
+          cp jq_arm* build_zip/ || true
           cp customize.sh build_zip/
           cp module.prop build_zip/
+          cp release.json build_zip/ || true
           cp uninstall.sh build_zip/ || true
           cp README.md build_zip/ || true
           cp LICENSE build_zip/ || true
-          cp app/build/outputs/apk/release/app-release.apk build_zip/GameUnlockerApp.apk || true
+          cp THIRD_PARTY_NOTICES.md build_zip/ || true
           
       - name: Create Unsigned ZIP
         run: |
@@ -105,7 +99,7 @@ jobs:
       - name: Sign Module ZIP
         id: sign
         run: |
-          jarsigner -verbose -sigalg SHA1withRSA -digestalg SHA1 -keystore release.jks -storepass "${{ steps.keystore.outputs.ks_pass }}" -keypass "${{ steps.keystore.outputs.ks_pass }}" GameUnlocker-unsigned.zip module_key
+          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 -keystore release.jks -storepass "${{ steps.keystore.outputs.ks_pass }}" -keypass "${{ steps.keystore.outputs.ks_pass }}" GameUnlocker-unsigned.zip module_key
           jarsigner -verify -verbose -certs GameUnlocker-unsigned.zip
           VERSION=$(grep '^version=' module.prop | cut -d= -f2)
           mv GameUnlocker-unsigned.zip "GameUnlocker_${VERSION}.zip"
@@ -117,14 +111,14 @@ jobs:
           VERSION=$(grep '^version=' module.prop | cut -d= -f2)
           echo "module_version=$VERSION" >> $GITHUB_OUTPUT
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v1
+      - name: Create Draft GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
           files: ${{ steps.sign.outputs.signed_zip }}
           name: "GameUnlocker ${{ steps.get_version.outputs.module_version }}"
           tag_name: "${{ steps.get_version.outputs.module_version }}"
           body_path: changelog.md
-          draft: false
-          prerelease: false
+          draft: true
+          prerelease: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

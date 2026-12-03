@@ -72,7 +72,10 @@ bool RoutingEngine::isSystemPackage(std::string_view pkg) const {
         "com.android.inputmethod", "com.android.contacts", "com.android.mms",
         "com.android.calendar", "com.android.camera", "com.android.deskclock",
         "com.android.email", "com.android.calculator", "com.android.nfc",
-        "com.android.bluetooth", "com.android.wallpaper"
+        "com.android.bluetooth", "com.android.wallpaper",
+        "com.topjohnwu.magisk", "me.weishu.kernelsu", "me.bmax.apatch",
+        "io.github.a13e300.ksuwebui", "io.github.huskydg.magisk",
+        "org.lsposed.manager"
     };
     for (auto prefix : kReservedPrefixes) {
         if (pkg == prefix) return true;

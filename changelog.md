@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.3.0-beta.1 (Beta 1)
+
+### Android 12–17 Compatibility & Native Stability
+- **16 KB Page-Size Support:** Built native binaries (`libgameunlocker.so`, `gu_controller`) with 16 KB ELF `PT_LOAD` alignment (`-Wl,-z,max-page-size=16384`) on NDK `r27c` for Android 15–17 devices.
+- **ByteHook & JNI Fixes:** Added `BYTEHOOK_STACK_SCOPE()` / `BYTEHOOK_CALL_PREV` chaining in native hooks, fixed `__system_property_read` return checks, and hooked `eglGetProcAddress` / `vkGetInstanceProcAddr` / `vkGetDeviceProcAddr`.
+- **Isolated `/proc/cpuinfo` Spoof:** Replaced global `/proc/cpuinfo` bind-mounting with per-process `memfd_create` redirection inside `CpuInfoHook`.
+- **Bootloop Prevention & Reversible Tuning:** Removed global `system.prop` overrides, enforced `is_child_zygote` / root-manager exclusions, saved/restored baseline `schedutil` & GPU sysfs/prop values in `gu_controller`, and removed the standalone APK.
+
+### Security & Logging
+- **WebUI Hardening:** Enforced fail-closed token auth and `POST`-only mutations in `api.sh`, escaped dynamic UI content, and stripped URL auth tokens from browser history.
+- **Persistent Session Logging:** Added session/previous-boot logging (`/data/adb/gameunlocker/logs/session.log` & `session.prev.log`) across scripts, daemon, and WebUI Logs tab.
+
 ## v2.2.0-rc1 (Pre-Release)
 
 ### Major Fix
