@@ -1,6 +1,7 @@
 #include "zygisk.hpp"
 #include "context.hpp"
 #include "Config.hpp"
+#include "RoutingEngine.hpp"
 #include "Spoofer.hpp"
 #include "HookManager.hpp"
 #include "SysPropHook.hpp"
@@ -50,14 +51,20 @@ public:
         env_ = env;
     }
 
+    void preServerSpecialize(zygisk::ServerSpecializeArgs* /*args*/) override {
+        if (api_) {
+            api_->setOption(zygisk::Option::DLCLOSE_MODULE_LIBRARY);
+        }
+    }
+
     void preAppSpecialize(zygisk::AppSpecializeArgs* args) override {
         if (!api_ || !env_ || !args) return;
         if (args->is_child_zygote && *args->is_child_zygote == JNI_TRUE) {
             api_->setOption(zygisk::Option::DLCLOSE_MODULE_LIBRARY);
             return;
         }
-        Context ctx(api_, env_);
-        if (!ConfigManager::globalInit(ctx)) {
+        const int appId = (args->uid >= 0) ? (args->uid % 100000) : -1;
+        if (appId < 10000 || appId >= 90000) {
             api_->setOption(zygisk::Option::DLCLOSE_MODULE_LIBRARY);
             return;
         }
@@ -72,6 +79,15 @@ public:
         auto pos = pkgStr.find(':');
         if (pos != std::string::npos) {
             pkgStr = pkgStr.substr(0, pos);
+        }
+        if (RoutingEngine::isSystemPackage(pkgStr)) {
+            api_->setOption(zygisk::Option::DLCLOSE_MODULE_LIBRARY);
+            return;
+        }
+        Context ctx(api_, env_);
+        if (!ConfigManager::globalInit(ctx)) {
+            api_->setOption(zygisk::Option::DLCLOSE_MODULE_LIBRARY);
+            return;
         }
         if (ConfigManager::isAppBlacklisted(pkgStr)) {
             LOGI("AppLifecycle: blacklisted app '%s' — skipping", pkgStr.c_str());

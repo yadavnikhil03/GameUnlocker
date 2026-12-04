@@ -15,9 +15,11 @@ Android=$(getprop ro.build.version.release)
 Android_SDK=$(getprop ro.build.version.sdk)
 CPU_ABI=$(getprop ro.product.cpu.abi)
 
+MOD_VER=$(unzip -p "$ZIPFILE" module.prop 2>/dev/null | grep '^version=' | cut -d= -f2- | tr -d '\r')
+
 print_modname() {
   ui_print "**********************************"
-  ui_print "  Game Unlocker v2.3.0-beta.1     "
+  ui_print "  Game Unlocker ${MOD_VER:-v2.3.0-beta.1}"
   ui_print "**********************************"
   ui_print "- Device  : $Market_Name ($Model / $Device)"
   ui_print "- Android : $Android (SDK $Android_SDK)"
@@ -126,6 +128,7 @@ esac
 
 mv "$MODPATH"/common/* "$MODPATH/" 2>/dev/null || true
 rmdir "$MODPATH/common" 2>/dev/null || true
+touch "$MODPATH/skip_mount" 2>/dev/null || true
 
 # Preserve user rules/profiles across module upgrades.
 OLD_CFG="/data/adb/modules/Game-Unlocker/config.json"

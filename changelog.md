@@ -8,7 +8,8 @@
 - **Isolated `/proc/cpuinfo` Spoof:** Replaced global `/proc/cpuinfo` bind-mounting with per-process `memfd_create` redirection inside `CpuInfoHook`.
 - **Bootloop Prevention & Reversible Tuning:** Removed global `system.prop` overrides, enforced `is_child_zygote` / root-manager exclusions, saved/restored baseline `schedutil` & GPU sysfs/prop values in `gu_controller`, and removed the standalone APK.
 
-### Security & Logging
+### Security, Profiles & Logging
+- **2025–2026 Flagship Profiles & Deeper Spoofing:** Added `SAMSUNG_S25_ULTRA` (`SM8750` / `Adreno (TM) 830`), refreshed built-in profiles (`SAMSUNG_S24_ULTRA`, `PIXEL_9_PRO`, `REDMAGIC_9_PRO`, `XIAOMI_11T_PRO`) + `cloud_profiles.json`, spoofed `Build.VERSION.RELEASE`/`INCREMENTAL` and missing properties, and intercepted `dlsym` property lookups.
 - **WebUI Hardening:** Enforced fail-closed token auth and `POST`-only mutations in `api.sh`, escaped dynamic UI content, and stripped URL auth tokens from browser history.
 - **Persistent Session Logging:** Added session/previous-boot logging (`/data/adb/gameunlocker/logs/session.log` & `session.prev.log`) across scripts, daemon, and WebUI Logs tab.
 

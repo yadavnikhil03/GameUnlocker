@@ -48,7 +48,7 @@ GameUnlocker is a Zygisk module for Magisk, KernelSU, and APatch that spoofs dev
 
 - **Android:** Android 12+ (API 31+)
 - **Root Manager:** [Magisk](https://github.com/topjohnwu/Magisk) ≥ 24.0, [KernelSU](https://github.com/tiann/KernelSU), or [APatch](https://github.com/bmax121/APatch)
-- **Zygisk:** Standalone [ZygiskNext](https://github.com/Dr-TSNG/ZygiskNext), [ReZygisk](https://github.com/PerformanC/ReZygisk), or [NeoZygisk](https://github.com/ponces/NeoZygisk)
+- **Zygisk:** Standalone [ZygiskNext](https://github.com/Dr-TSNG/ZygiskNext), [ReZygisk](https://github.com/PerformanC/ReZygisk), or [NeoZygisk](https://github.com/JingMatrix/NeoZygisk)
 - **ABI:** `arm64-v8a` or `armeabi-v7a`
 
 ### Installation

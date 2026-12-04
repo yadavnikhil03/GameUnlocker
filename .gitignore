@@ -9,6 +9,7 @@ jq_armv7
 *.zip
 *.apk
 release_msg.txt
+release_notes.md
 
 # Secrets, keys, tokens, and runtime logs
 *.jks

@@ -57,7 +57,7 @@ bool RoutingEngine::matchRule(const RoutingRule& rule, std::string_view pkg) con
     }
 }
 
-bool RoutingEngine::isSystemPackage(std::string_view pkg) const {
+bool RoutingEngine::isSystemPackage(std::string_view pkg) {
     if (pkg.empty()) return true;
     if (pkg[0] == '/') return true;
     if (pkg.find('.') == std::string_view::npos) return true;
@@ -66,8 +66,9 @@ bool RoutingEngine::isSystemPackage(std::string_view pkg) const {
         "android", "com.android", "com.google.android", "com.miui", "com.xiaomi",
         "com.android.systemui", "com.android.settings", "com.android.phone",
         "com.android.permissioncontroller", "com.android.vending", "com.sec.android",
-        "com.huawei", "com.oppo", "com.coloros", "com.heytap",
-        "com.vivo", "com.iqoo", "com.bbk",
+        "com.samsung.android", "com.oplus", "com.oneplus", "com.qualcomm",
+        "com.mediatek", "org.codeaurora", "com.huawei", "com.oppo",
+        "com.coloros", "com.heytap", "com.vivo", "com.iqoo", "com.bbk",
         "miui", "org.lineageos", "com.android.shell", "com.android.providers",
         "com.android.inputmethod", "com.android.contacts", "com.android.mms",
         "com.android.calendar", "com.android.camera", "com.android.deskclock",

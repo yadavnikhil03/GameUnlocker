@@ -11,6 +11,7 @@ on:
       - 'uninstall.sh'
       - 'module.prop'
       - 'release.json'
+      - 'cloud_profiles.json'
       - 'changelog.md'
       - '.github/workflows/build.yml'
   workflow_dispatch:
@@ -25,12 +26,28 @@ jobs:
       with:
         fetch-depth: 0
 
-    - name: Extract Metadata
+    - name: Extract & Verify OTA Metadata
       id: metadata
       run: |
-        VERSION=$(jq -r '.version' release.json)
-        echo "version=$VERSION" >> $GITHUB_OUTPUT
-        echo "filename=GameUnlocker_$VERSION.zip" >> $GITHUB_OUTPUT
+        MOD_VER=$(grep '^version=' module.prop | cut -d= -f2- | tr -d '\r')
+        MOD_CODE=$(grep '^versionCode=' module.prop | cut -d= -f2- | tr -d '\r')
+        REL_VER=$(jq -r '.version' release.json)
+        REL_CODE=$(jq -r '.versionCode' release.json)
+        REL_ZIP=$(jq -r '.zipUrl' release.json)
+        if [ "$MOD_VER" != "$REL_VER" ] || [ "$MOD_CODE" != "$REL_CODE" ]; then
+          echo "::error::Version mismatch between module.prop ($MOD_VER / $MOD_CODE) and release.json ($REL_VER / $REL_CODE)"
+          exit 1
+        fi
+        EXPECTED_ZIP="GameUnlocker_${MOD_VER}.zip"
+        case "$REL_ZIP" in
+          *"/${MOD_VER}/${EXPECTED_ZIP}") ;;
+          *)
+            echo "::error::release.json zipUrl ($REL_ZIP) must end with /${MOD_VER}/${EXPECTED_ZIP}"
+            exit 1
+            ;;
+        esac
+        echo "version=$MOD_VER" >> $GITHUB_OUTPUT
+        echo "filename=$EXPECTED_ZIP" >> $GITHUB_OUTPUT
 
     - name: Set up Android NDK
       uses: nttld/setup-ndk@v1
@@ -116,12 +133,16 @@ jobs:
         name: GameUnlocker_Artifact
         path: ${{ steps.metadata.outputs.filename }}
 
+    - name: Extract Latest Release Notes
+      run: |
+        awk '/^## /{if(found) exit; found=1} found{print}' changelog.md > release_notes.md
+
     - name: Save Draft Release (Not Public)
       uses: softprops/action-gh-release@v2
       with:
         tag_name: ${{ steps.metadata.outputs.version }}
         name: "GameUnlocker ${{ steps.metadata.outputs.version }}"
-        body_path: changelog.md
+        body_path: release_notes.md
         files: ${{ steps.metadata.outputs.filename }}
         draft: true
         prerelease: true

@@ -2,6 +2,17 @@ name: Build and Release GameUnlocker
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish publicly (false keeps Release as Draft)'
+        type: boolean
+        required: false
+        default: false
+      prerelease:
+        description: 'Mark release as pre-release (beta)'
+        type: boolean
+        required: false
+        default: true
 
 jobs:
   build:
@@ -105,20 +116,39 @@ jobs:
           mv GameUnlocker-unsigned.zip "GameUnlocker_${VERSION}.zip"
           echo "signed_zip=GameUnlocker_${VERSION}.zip" >> $GITHUB_OUTPUT
 
-      - name: Read Module Version
+      - name: Verify OTA Metadata Parity
         id: get_version
         run: |
-          VERSION=$(grep '^version=' module.prop | cut -d= -f2)
-          echo "module_version=$VERSION" >> $GITHUB_OUTPUT
+          MOD_VER=$(grep '^version=' module.prop | cut -d= -f2- | tr -d '\r')
+          MOD_CODE=$(grep '^versionCode=' module.prop | cut -d= -f2- | tr -d '\r')
+          REL_VER=$(jq -r '.version' release.json)
+          REL_CODE=$(jq -r '.versionCode' release.json)
+          REL_ZIP=$(jq -r '.zipUrl' release.json)
+          if [ "$MOD_VER" != "$REL_VER" ] || [ "$MOD_CODE" != "$REL_CODE" ]; then
+            echo "::error::Version mismatch between module.prop ($MOD_VER / $MOD_CODE) and release.json ($REL_VER / $REL_CODE)"
+            exit 1
+          fi
+          case "$REL_ZIP" in
+            *"/${MOD_VER}/GameUnlocker_${MOD_VER}.zip") ;;
+            *)
+              echo "::error::release.json zipUrl ($REL_ZIP) must end with /${MOD_VER}/GameUnlocker_${MOD_VER}.zip"
+              exit 1
+              ;;
+          esac
+          echo "module_version=$MOD_VER" >> $GITHUB_OUTPUT
 
-      - name: Create Draft GitHub Release
+      - name: Extract Latest Release Notes
+        run: |
+          awk '/^## /{if(found) exit; found=1} found{print}' changelog.md > release_notes.md
+
+      - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: ${{ steps.sign.outputs.signed_zip }}
           name: "GameUnlocker ${{ steps.get_version.outputs.module_version }}"
           tag_name: "${{ steps.get_version.outputs.module_version }}"
-          body_path: changelog.md
-          draft: true
-          prerelease: true
+          body_path: release_notes.md
+          draft: ${{ inputs.publish != true }}
+          prerelease: ${{ inputs.prerelease != false }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
