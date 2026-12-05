@@ -2,6 +2,7 @@
 MODDIR=${0%/*}
 [ -f "$MODDIR/logger.sh" ] && . "$MODDIR/logger.sh"
 
+rm -f "$MODDIR/uninstalling" 2>/dev/null
 gu_init_logs
 rm -f "$MODDIR/auth_token" 2>/dev/null
 

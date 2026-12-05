@@ -2,10 +2,12 @@
 #include "logger.hpp"
 #include <bytehook.h>
 #include <cerrno>
+#include <cctype>
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
 #include <fcntl.h>
+#include <string>
 #include <sys/syscall.h>
 #include <unistd.h>
 
@@ -43,34 +45,68 @@ void CpuInfoHook::setConfig(bool enabled, const std::string& hardware) {
     }
 }
 
-static std::string buildCpuInfoPayload(const std::string& hardware) {
-    std::string out;
-    out.reserve(4096);
-    out += "Processor\t: AArch64 Processor rev 0 (aarch64)\n";
-    for (int i = 0; i < 8; ++i) {
-        const char* part = "0xd46";
-        if (i >= 3 && i <= 4) part = "0xd47";
-        else if (i >= 5 && i <= 6) part = "0xd4d";
-        else if (i == 7) part = "0xd4e";
+static bool buildCpuInfoPayload(const std::string& hardware, std::string& payload) {
+    constexpr size_t kMaxCpuInfoBytes = 1024 * 1024;
+    int fd = open("/proc/cpuinfo", O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return false;
 
-        char block[512];
-        snprintf(
-            block, sizeof(block),
-            "processor\t: %d\n"
-            "BogoMIPS\t: 57.60\n"
-            "Features\t: fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 sm3 sm4 asimddp sha512 asimdfhm dit uscat ilrcpc flagm ssbs sb paca pacg dcpodp flagm2 frintts i8mm bti bf16 flagm3 mops\n"
-            "CPU implementer\t: 0x41\n"
-            "CPU architecture: 8\n"
-            "CPU variant\t: 0x0\n"
-            "CPU part\t: %s\n"
-            "CPU revision\t: 0\n\n",
-            i, part);
-        out += block;
+    std::string original;
+    char chunk[4096];
+    bool readOk = true;
+    while (true) {
+        ssize_t bytes = read(fd, chunk, sizeof(chunk));
+        if (bytes < 0) {
+            if (errno == EINTR) continue;
+            readOk = false;
+            break;
+        }
+        if (bytes == 0) break;
+        original.append(chunk, static_cast<size_t>(bytes));
+        if (original.size() > kMaxCpuInfoBytes) {
+            readOk = false;
+            break;
+        }
     }
-    out += "Hardware\t: ";
-    out += hardware;
-    out += "\n";
-    return out;
+    close(fd);
+    if (!readOk || original.empty()) return false;
+
+    payload.clear();
+    payload.reserve(original.size() + hardware.size() + 16);
+    bool replacedHardware = false;
+    size_t start = 0;
+    while (start < original.size()) {
+        size_t end = original.find('\n', start);
+        bool hasNewline = end != std::string::npos;
+        if (!hasNewline) end = original.size();
+
+        std::string line = original.substr(start, end - start);
+        size_t colon = line.find(':');
+        if (colon != std::string::npos) {
+            std::string key = line.substr(0, colon);
+            size_t keyStart = 0;
+            while (keyStart < key.size() &&
+                   std::isspace(static_cast<unsigned char>(key[keyStart]))) {
+                ++keyStart;
+            }
+            while (key.size() > keyStart &&
+                   std::isspace(static_cast<unsigned char>(key.back()))) {
+                key.pop_back();
+            }
+            if (key.substr(keyStart) == "Hardware") {
+                line = "Hardware\t: " + hardware;
+                replacedHardware = true;
+            }
+        }
+        payload += line;
+        if (hasNewline) payload += '\n';
+        start = hasNewline ? end + 1 : end;
+    }
+
+    if (!replacedHardware) {
+        if (!payload.empty() && payload.back() != '\n') payload += '\n';
+        payload += "Hardware\t: " + hardware + "\n";
+    }
+    return true;
 }
 
 static int createSpoofedCpuInfoFd(bool cloexec) {
@@ -170,7 +206,10 @@ static FILE* my_fopen(const char* pathname, const char* mode) {
 
 bool CpuInfoHook::onEnable(const Context& /*ctx*/) {
     if (!enabled_) return false;
-    g_cpuinfo_payload = buildCpuInfoPayload(hardware_);
+    if (!buildCpuInfoPayload(hardware_, g_cpuinfo_payload)) {
+        LOGE("CpuInfoHook: failed to read original /proc/cpuinfo; spoofing disabled");
+        return false;
+    }
 
     int ret = bytehook_init(BYTEHOOK_MODE_AUTOMATIC, false);
     if (ret != 0) {

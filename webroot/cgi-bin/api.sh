@@ -70,15 +70,57 @@ require_jq() {
     fi
 }
 
+validate_config() {
+    jq -e '
+        def valid_package:
+            type == "string" and test("^[a-zA-Z][a-zA-Z0-9_]*([.][a-zA-Z0-9_]+)+$");
+        def valid_profile:
+            type == "object"
+            and length > 0
+            and all(.[]; type == "string")
+            and any([
+                .MANUFACTURER, .BRAND, .BRAND_FOR_DEVICE, .MODEL, .DEVICE, .PRODUCT,
+                .FINGERPRINT, .BOARD, .HARDWARE, .GL_VENDOR, .GL_RENDERER, .SOC_MODEL,
+                .SOC_MANUFACTURER, .SOC_ID, .ANDROID_VERSION, .SECURITY_PATCH
+            ][]; type == "string" and length > 0);
+        def valid_pattern:
+            type == "string" and length > 0 and test("^[a-zA-Z0-9_.*?]+$");
+        def valid_rule:
+            type == "object"
+            and (.type == "exact" or .type == "prefix" or .type == "suffix" or .type == "wildcard")
+            and (if .type == "exact" then (.pattern | valid_package) else (.pattern | valid_pattern) end)
+            and (.profile | type == "string" and test("^[A-Z][A-Z0-9_]*$"))
+            and (.priority | type == "number" and floor == . and . >= -2147483648 and . <= 2147483647);
+        . as $config
+        | ($config.profiles | type == "object")
+        and ($config.routing_rules | type == "array")
+        and all($config.profiles | to_entries[];
+            (.key | test("^[A-Z][A-Z0-9_]*$")) and (.value | valid_profile))
+        and all($config.routing_rules[];
+            . as $rule
+            | ($rule | valid_rule) and ($config.profiles | has($rule.profile)))
+        and (
+            $config.cpu_spoof == null
+            or ($config.cpu_spoof | type == "object"
+                and ((.blacklist // []) | type == "array" and all(.[]; valid_package))
+                and ((.with_cpu // []) | type == "array" and all(.[]; valid_package)))
+        )
+    ' "$1" >/dev/null 2>&1
+}
+
 # Run jq filter to a temp file and atomically replace config.json on success.
 apply_jq_config() {
     local err_msg="$1"
     shift
     local tmp
-    tmp=$(mktemp)
-    if jq "$@" "$CONFIG_FILE" > "$tmp" 2>/dev/null && [ -s "$tmp" ]; then
-        mv "$tmp" "$CONFIG_FILE"
-        chmod 0644 "$CONFIG_FILE"
+    tmp=$(mktemp "$CONFIG_FILE.XXXXXX") || {
+        printf '{"success": false, "error": "%s"}\n' "$err_msg"
+        return
+    }
+    if jq "$@" "$CONFIG_FILE" > "$tmp" 2>/dev/null &&
+       [ -s "$tmp" ] &&
+       chmod 0644 "$tmp" &&
+       mv -f "$tmp" "$CONFIG_FILE"; then
         echo '{"success": true}'
     else
         rm -f "$tmp"
@@ -170,7 +212,23 @@ elif [ "$ACTION" = "add_profile" ]; then
     is_valid_profile_name "$PROFILE_NAME" || { echo '{"success": false, "error": "invalid profile name"}'; exit 0; }
 
     PROFILE_DATA=$(printf '%s' "$BODY" | jq -c 'del(.name)' 2>/dev/null)
-    [ -n "$PROFILE_DATA" ] || { echo '{"success": false, "error": "invalid profile data"}'; exit 0; }
+    if ! printf '%s' "$BODY" | jq -e '
+        def valid_profile:
+            type == "object"
+            and length > 0
+            and all(.[]; type == "string")
+            and any([
+                .MANUFACTURER, .BRAND, .BRAND_FOR_DEVICE, .MODEL, .DEVICE, .PRODUCT,
+                .FINGERPRINT, .BOARD, .HARDWARE, .GL_VENDOR, .GL_RENDERER, .SOC_MODEL,
+                .SOC_MANUFACTURER, .SOC_ID, .ANDROID_VERSION, .SECURITY_PATCH
+            ][]; type == "string" and length > 0);
+        type == "object"
+        and (.name | type == "string")
+        and (del(.name) | valid_profile)
+    ' >/dev/null 2>&1 || [ -z "$PROFILE_DATA" ]; then
+        echo '{"success": false, "error": "invalid profile data"}'
+        exit 0
+    fi
 
     apply_jq_config "failed to save profile" \
         --arg name "$PROFILE_NAME" --argjson data "$PROFILE_DATA" \
@@ -187,35 +245,39 @@ elif [ "$ACTION" = "delete_profile" ]; then
         --arg prof "$PROFILE" \
         'del(.profiles[$prof]) | .routing_rules = [.routing_rules[] | select(.profile != $prof)]'
 
-elif [ "$ACTION" = "get_apps_async" ]; then
-    rm -f /data/local/tmp/gameunlocker_apps.json
-    (
-        if command -v jq >/dev/null 2>&1; then
-            pm list packages -3 2>/dev/null | cut -f2 -d: | sort | \
-                jq -R -s '{success: true, apps: [split("\n")[] | select(length > 0) | {package: ., name: .}]}' \
-                > /data/local/tmp/gameunlocker_apps.json
-        else
-            echo '{"success": true, "apps": []}' > /data/local/tmp/gameunlocker_apps.json
-        fi
-    ) </dev/null >/dev/null 2>&1 &
-    echo '{"success": true, "message": "fetching"}'
-
-elif [ "$ACTION" = "poll_apps" ]; then
-    if [ -f /data/local/tmp/gameunlocker_apps.json ]; then
-        cat /data/local/tmp/gameunlocker_apps.json
+elif [ "$ACTION" = "get_apps" ]; then
+    RAW_OUT=$(cmd package list packages -3 2>/dev/null)
+    [ -n "$RAW_OUT" ] || RAW_OUT=$(pm list packages -3 2>/dev/null)
+    RAW_PKGS=$(printf '%s\n' "$RAW_OUT" | tr -d '\r' | sed -n 's/^package://p' | sort -u)
+    if command -v jq >/dev/null 2>&1; then
+        printf '%s\n' "$RAW_PKGS" | jq -R -s '{success: true, apps: [split("\n")[] | select(length > 0) | {package: ., name: .}]}'
     else
-        echo '{"success": false, "message": "not_ready"}'
+        printf '%s\n' "$RAW_PKGS" | awk '
+            BEGIN { printf "{\"success\":true,\"apps\":["; first=1 }
+            length($0) > 0 {
+                gsub(/["\\]/, "", $0)
+                if (!first) printf ","
+                printf "{\"package\":\"%s\",\"name\":\"%s\"}", $0, $0
+                first=0
+            }
+            END { printf "]}\n" }
+        '
     fi
 
 elif [ "$ACTION" = "upload_config" ]; then
     require_post
     require_jq
-    TMP=$(mktemp)
-    cat > "$TMP"
-    if jq -e '(.profiles | type == "object") and (.routing_rules | type == "array")' "$TMP" >/dev/null 2>&1; then
-        mv "$TMP" "$CONFIG_FILE"
-        chmod 0644 "$CONFIG_FILE"
-        echo '{"success": true}'
+    TMP=$(mktemp "$CONFIG_FILE.XXXXXX") || {
+        echo '{"success": false, "error": "Failed to create temporary config"}'
+        exit 0
+    }
+    if cat > "$TMP" && validate_config "$TMP"; then
+        if chmod 0644 "$TMP" && mv -f "$TMP" "$CONFIG_FILE"; then
+            echo '{"success": true}'
+        else
+            rm -f "$TMP"
+            echo '{"success": false, "error": "Failed to replace config.json"}'
+        fi
     else
         rm -f "$TMP"
         echo '{"success": false, "error": "Invalid config JSON schema"}'
@@ -234,14 +296,20 @@ elif [ "$ACTION" = "update_cloud_profiles" ]; then
     fi
 
     if [ -s "$TMP_CLOUD" ] && jq -e '(.profiles | type == "object")' "$TMP_CLOUD" >/dev/null 2>&1; then
-        TMP_MERGE=$(mktemp)
+        TMP_MERGE=$(mktemp "$CONFIG_FILE.XXXXXX") || {
+            rm -f "$TMP_CLOUD"
+            echo '{"success": false, "error": "Failed to create temporary config"}'
+            exit 0
+        }
         if jq -s '
           (.[0].profiles * .[1].profiles) as $merged_profiles |
           ((.[1].routing_rules // []) + (.[0].routing_rules // []) | unique_by(.pattern)) as $merged_rules |
           .[0] | .profiles = $merged_profiles | .routing_rules = $merged_rules
-        ' "$CONFIG_FILE" "$TMP_CLOUD" > "$TMP_MERGE" 2>/dev/null && [ -s "$TMP_MERGE" ]; then
-            mv "$TMP_MERGE" "$CONFIG_FILE"
-            chmod 0644 "$CONFIG_FILE"
+        ' "$CONFIG_FILE" "$TMP_CLOUD" > "$TMP_MERGE" 2>/dev/null &&
+           [ -s "$TMP_MERGE" ] &&
+           validate_config "$TMP_MERGE" &&
+           chmod 0644 "$TMP_MERGE" &&
+           mv -f "$TMP_MERGE" "$CONFIG_FILE"; then
             echo '{"success": true}'
         else
             rm -f "$TMP_MERGE"
@@ -323,11 +391,12 @@ elif [ "$ACTION" = "save_logs" ]; then
 elif [ "$ACTION" = "clear_logs" ]; then
     require_post
     LOG_FILE="/data/adb/gameunlocker/logs/session.log"
-    if [ -f "$LOG_FILE" ]; then
-        printf '[%s] [WebUI] Logs cleared by user\n' "$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo '00:00:00')" > "$LOG_FILE" 2>/dev/null || true
+    PREV_FILE="/data/adb/gameunlocker/logs/session.prev.log"
+    if rm -f "$LOG_FILE" "$PREV_FILE" 2>/dev/null; then
+        echo '{"success": true}'
+    else
+        echo '{"success": false, "error": "Failed to clear GameUnlocker log files"}'
     fi
-    logcat -c 2>/dev/null || true
-    echo '{"success": true}'
 
 else
     echo '{"error": "invalid action"}'

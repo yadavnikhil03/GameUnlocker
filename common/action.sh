@@ -1,6 +1,7 @@
 #!/system/bin/sh
 MODDIR=${0%/*}
 CONFIG_FILE="$MODDIR/config.json"
+PID_FILE="$MODDIR/webui_httpd.pid"
 
 echo "=========================================="
 echo "    GameUnlocker App Manager              "
@@ -37,6 +38,30 @@ find_busybox() {
     return 1
 }
 
+is_module_httpd() {
+    pid="$1"
+    case "$pid" in
+        ''|*[!0-9]*) return 1 ;;
+    esac
+    [ -r "/proc/$pid/cmdline" ] || return 1
+    cmdline=$(tr '\000' ' ' < "/proc/$pid/cmdline" 2>/dev/null)
+    case "$cmdline" in
+        *"httpd -f -p 127.0.0.1:"*" -h $MODDIR/webroot"*) return 0 ;;
+    esac
+    return 1
+}
+
+stop_previous_webui() {
+    [ -f "$PID_FILE" ] || return 0
+    old_pid=$(cat "$PID_FILE" 2>/dev/null)
+    if is_module_httpd "$old_pid"; then
+        kill "$old_pid" 2>/dev/null || true
+    fi
+    rm -f "$PID_FILE"
+}
+
+stop_previous_webui
+
 generate_random_port() {
 
     if [ -c "/dev/urandom" ]; then
@@ -72,16 +97,23 @@ chmod -R 0755 "$MODDIR/webroot/cgi-bin"
 BB_DIR=$($BB dirname "$BB")
 export PATH="$BB_DIR:$PATH"
 
-"$BB" pkill -f "httpd -p 127.0.0.1:" >/dev/null 2>&1
-
 echo "Starting background server and opening browser..."
 
 (
     "$BB" httpd -f -p 127.0.0.1:$RANDOM_PORT -h "$MODDIR/webroot" </dev/null >/dev/null 2>&1 &
     HTTPD_PID=$!
+    printf '%s\n' "$HTTPD_PID" > "$PID_FILE"
+    chmod 0600 "$PID_FILE" 2>/dev/null
     sleep 300
-    kill "$HTTPD_PID" >/dev/null 2>&1 || true
-    rm -f "$MODDIR/auth_token"
+    if is_module_httpd "$HTTPD_PID"; then
+        kill "$HTTPD_PID" >/dev/null 2>&1 || true
+    fi
+    if [ "$(cat "$PID_FILE" 2>/dev/null)" = "$HTTPD_PID" ]; then
+        rm -f "$PID_FILE"
+    fi
+    if [ "$(cat "$MODDIR/auth_token" 2>/dev/null)" = "$AUTH_TOKEN" ]; then
+        rm -f "$MODDIR/auth_token"
+    fi
 ) </dev/null >/dev/null 2>&1 &
 
 sleep 1

@@ -34,9 +34,9 @@ GameUnlocker is a Zygisk module for Magisk, KernelSU, and APatch that spoofs dev
 
 - **Per-App Routing:** Assign different flagship device profiles per package (`SAMSUNG_S24_ULTRA`, `REDMAGIC_9_PRO`, `PIXEL_9_PRO`, `XIAOMI_11T_PRO`, or custom profiles).
 - **GLES & Vulkan Spoofing:** Hooks Java `GLES20`/`GLES30`/`GLES31`/`GLES32.glGetString`, native `glGetString`, `eglGetProcAddress`, `vkGetPhysicalDeviceProperties*`, `vkGetInstanceProcAddr`, and `vkGetDeviceProcAddr`.
-- **Isolated `/proc/cpuinfo` Spoofing:** Redirects `/proc/cpuinfo` reads inside target processes to an in-memory `memfd` without global bind mounts.
-- **Reversible Daemon IPC (`gu_controller`):** Applies Qualcomm/Adreno and `schedutil` tuning only while a whitelisted game is connected and restores saved baseline values on exit.
-- **Dual-Mode WebUI:** Manage profiles, games, CPU-spoof lists, backups, and logs natively via KernelSU / APatch / MMRL WebUI (`ksu.exec`), or Magisk `action.sh` local `httpd`.
+- **Isolated `/proc/cpuinfo` Spoofing:** Replaces the `Hardware` label for target processes while preserving the device's real CPU topology and features; uses an in-memory `memfd` without global bind mounts.
+- **Reversible Daemon IPC (`gu_controller`):** Applies Qualcomm/Adreno and `schedutil` tuning only while a whitelisted game is connected. A service watchdog restarts it after crashes; boot-scoped baselines are recovered, and a value is restored only if it still matches GameUnlocker's applied value.
+- **Dual-Mode WebUI:** Manage profiles, games, CPU-spoof lists, backups, and logs natively via KernelSU / APatch / MMRL WebUI (`ksu.exec`), or Magisk `action.sh` local `httpd` bound to loopback for a five-minute session.
 
 ### How It Works
 
@@ -64,6 +64,8 @@ GameUnlocker is a Zygisk module for Magisk, KernelSU, and APatch that spoofs dev
 - **Magisk:** Tap **Action** in Magisk Manager to launch KSUWebUI (if installed) or the built-in local `httpd` WebUI in your browser.
 
 *Only apps matching an explicit rule in `routing_rules` or `cpu_spoof.with_cpu` are spoofed; unlisted apps and blacklisted banking apps are skipped untouched. Restart target games (or reboot) after editing `config.json`.*
+
+Device profiles spoof Android release strings, but the numeric SDK/API level remains that of the real device.
 
 ### Troubleshooting
 

@@ -3,10 +3,11 @@
 ## v2.3.0-beta.1 (Beta 1)
 
 ### Android 12–17 Compatibility & Native Stability
+- **SDK-level clarification:** Device profiles spoof Android release strings, but do not change the numeric `SDK_INT` or `ro.build.version.sdk`; apps may still observe the real API level.
 - **16 KB Page-Size Support:** Built native binaries (`libgameunlocker.so`, `gu_controller`) with 16 KB ELF `PT_LOAD` alignment (`-Wl,-z,max-page-size=16384`) on NDK `r27c` for Android 15–17 devices.
 - **ByteHook & JNI Fixes:** Added `BYTEHOOK_STACK_SCOPE()` / `BYTEHOOK_CALL_PREV` chaining in native hooks, fixed `__system_property_read` return checks, and hooked `eglGetProcAddress` / `vkGetInstanceProcAddr` / `vkGetDeviceProcAddr`.
 - **Isolated `/proc/cpuinfo` Spoof:** Replaced global `/proc/cpuinfo` bind-mounting with per-process `memfd_create` redirection inside `CpuInfoHook`.
-- **Bootloop Prevention & Reversible Tuning:** Removed global `system.prop` overrides, enforced `is_child_zygote` / root-manager exclusions, saved/restored baseline `schedutil` & GPU sysfs/prop values in `gu_controller`, and removed the standalone APK.
+- **Bootloop Prevention & Reversible Tuning:** Removed global `system.prop` overrides, enforced `is_child_zygote` / root-manager exclusions, added boot-scoped performance baselines with conditional restore and daemon restart recovery, and removed the standalone APK.
 
 ### Security, Profiles & Logging
 - **2025–2026 Flagship Profiles & Deeper Spoofing:** Added `SAMSUNG_S25_ULTRA` (`SM8750` / `Adreno (TM) 830`), refreshed built-in profiles (`SAMSUNG_S24_ULTRA`, `PIXEL_9_PRO`, `REDMAGIC_9_PRO`, `XIAOMI_11T_PRO`) + `cloud_profiles.json`, spoofed `Build.VERSION.RELEASE`/`INCREMENTAL` and missing properties, and intercepted `dlsym` property lookups.
@@ -38,6 +39,6 @@
 
 ### Bug Fixes
 - **Fixed spoofing bypass on Android 14+ native games (Resolves #14)**: Added comprehensive `Build.BOARD` and `Build.HARDWARE` spoofing. Games that check the device board via `__system_property_get` or JNI will now correctly see the profile's SoC platform (e.g., `kalama` / `qcom`) instead of the real device's hardware.
-- **Fixed `Build$VERSION` spoofing missing**: The module now properly spoofs `Build$VERSION.SDK_INT` and `Build$VERSION.RELEASE` derived from the profile's fingerprint, preventing mismatch detection.
+- **Fixed string-valued `Build$VERSION` spoofing missing**: The module spoofs `Build$VERSION.RELEASE` and `Build$VERSION.INCREMENTAL` from the selected profile. Numeric `SDK_INT` remains the real device API level.
 - **Fixed `Build.DISPLAY` extraction**: The fingerprint parsing logic now extracts the correct display string instead of "release-keys", reducing the risk of anti-tamper detection.
 - **Fixed incorrect Game Package Names**: Removed fake and incorrect package variants. BGMI is confirmed to only use `com.pubg.imobile`. PUBG Mobile Lite is now correctly mapped to `com.tencent.iglite`. Free Fire is correctly mapped to `com.dts.freefireth` and the incorrect entry was removed.

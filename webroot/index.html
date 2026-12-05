@@ -32,7 +32,8 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSy
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:10px;transition:border-color .2s}
 .card:hover{border-color:var(--accent)}
 .card-row{display:flex;align-items:center;gap:12px}
-.card-icon{width:42px;height:42px;border-radius:10px;background:var(--surface2);display:grid;place-items:center;flex-shrink:0;font-size:13px;font-weight:700;color:var(--accent)}
+.card-icon{width:42px;height:42px;border-radius:10px;background:var(--surface2);display:grid;place-items:center;flex-shrink:0;font-size:13px;font-weight:700;color:var(--accent);overflow:hidden}
+.card-icon img,.app-item-icon img{width:100%;height:100%;object-fit:cover;display:block}
 .card-info{flex:1;min-width:0}
 .card-name{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card-sub{font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -84,7 +85,7 @@ select.form-input{appearance:none;-webkit-appearance:none;cursor:pointer;backgro
 .app-item:last-child{border-bottom:none}
 .app-item:hover,.app-item.selected{background:rgba(92,110,230,.1)}
 .app-item.selected .app-pkg{color:var(--accent)}
-.app-item-icon{width:36px;height:36px;border-radius:9px;background:var(--surface2);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--accent);flex-shrink:0}
+.app-item-icon{width:36px;height:36px;border-radius:9px;background:var(--surface2);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--accent);flex-shrink:0;overflow:hidden}
 .app-item-info{flex:1;min-width:0}
 .app-item-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .app-pkg{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
@@ -227,7 +228,7 @@ select.form-input{appearance:none;-webkit-appearance:none;cursor:pointer;backgro
       <button class="btn btn-ghost btn-sm" onclick="loadLogs()">Refresh</button>
       <button class="btn btn-ghost btn-sm" onclick="copyLogs()">Copy</button>
       <button class="btn btn-ghost btn-sm" onclick="saveLogs()">Save</button>
-      <button class="btn btn-danger btn-sm" onclick="clearLogs()">Clear</button>
+      <button class="btn btn-danger btn-sm" onclick="clearLogs()">Clear Module Logs</button>
     </div>
     <div id="log-area"><div class="empty"><p>Tap Refresh to load session and logcat output</p></div></div>
   </div>
@@ -253,10 +254,17 @@ select.form-input{appearance:none;-webkit-appearance:none;cursor:pointer;backgro
     <button class="btn btn-primary btn-full" style="margin-bottom:12px" onclick="addManualGame()">Add by Package Name</button>
 
     <hr class="divider">
-    <div class="form-label" style="margin-bottom:8px">Or pick from installed apps</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+      <div class="form-label" style="margin-bottom:0">Or pick from installed apps</div>
+      <div style="display:flex;gap:6px">
+        <button type="button" class="btn btn-sm btn-primary" id="app-filter-games" onclick="setAppFilter('games')">Games</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="app-filter-all" onclick="setAppFilter('all')">All Apps</button>
+        <button type="button" class="btn btn-sm btn-ghost" title="Refresh apps" onclick="appsLoaded=false;startLoadApps()">&#x21bb;</button>
+      </div>
+    </div>
     <div class="search-wrap">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" stroke="currentColor" stroke-width="2" fill="none"/></svg>
-      <input class="form-input" id="app-search" type="search" placeholder="Search apps…" oninput="filterApps(this.value)" autocomplete="off">
+      <input class="form-input" id="app-search" type="search" placeholder="Search games or packages…" oninput="filterApps(this.value)" autocomplete="off">
     </div>
     <div class="app-list" id="app-list">
       <div class="center-loader"><div class="loader"></div>Loading apps…</div>
@@ -366,13 +374,58 @@ let config = null;
 let allApps = [];
 let selectedProfile = null;
 let appsLoaded = false;
-let appsPolling = null;
+let appsLoading = false;
+let appFilterMode = 'games';
 let ksuCbSeq = 0;
 let logData = { session: '', logcat: '', prev: '', daemon_pid: '' };
 let activeLogSource = 'session';
 
 const PKG_RE = /^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z0-9_]+)+$/;
 const PROFILE_RE = /^[A-Z][A-Z0-9_]*$/;
+const PROFILE_SCHEMA_FILTER = `
+  type == "object"
+  and length > 0
+  and all(.[]; type == "string")
+  and any([
+    .MANUFACTURER, .BRAND, .BRAND_FOR_DEVICE, .MODEL, .DEVICE, .PRODUCT,
+    .FINGERPRINT, .BOARD, .HARDWARE, .GL_VENDOR, .GL_RENDERER, .SOC_MODEL,
+    .SOC_MANUFACTURER, .SOC_ID, .ANDROID_VERSION, .SECURITY_PATCH
+  ][]; type == "string" and length > 0)
+`;
+const CONFIG_SCHEMA_FILTER = `
+  def valid_package:
+    type == "string" and test("^[a-zA-Z][a-zA-Z0-9_]*([.][a-zA-Z0-9_]+)+$");
+  def valid_profile:
+    type == "object"
+    and length > 0
+    and all(.[]; type == "string")
+    and any([
+      .MANUFACTURER, .BRAND, .BRAND_FOR_DEVICE, .MODEL, .DEVICE, .PRODUCT,
+      .FINGERPRINT, .BOARD, .HARDWARE, .GL_VENDOR, .GL_RENDERER, .SOC_MODEL,
+      .SOC_MANUFACTURER, .SOC_ID, .ANDROID_VERSION, .SECURITY_PATCH
+    ][]; type == "string" and length > 0);
+  def valid_pattern:
+    type == "string" and length > 0 and test("^[a-zA-Z0-9_.*?]+$");
+  def valid_rule:
+    type == "object"
+    and (.type == "exact" or .type == "prefix" or .type == "suffix" or .type == "wildcard")
+    and (if .type == "exact" then (.pattern | valid_package) else (.pattern | valid_pattern) end)
+    and (.profile | type == "string" and test("^[A-Z][A-Z0-9_]*$"))
+    and (.priority | type == "number" and floor == . and . >= -2147483648 and . <= 2147483647);
+  . as $config
+  | ($config.profiles | type == "object")
+  and ($config.routing_rules | type == "array")
+  and all($config.profiles | to_entries[];
+    (.key | test("^[A-Z][A-Z0-9_]*$")) and (.value | valid_profile))
+  and all($config.routing_rules[];
+    . as $rule | ($rule | valid_rule) and ($config.profiles | has($rule.profile)))
+  and (
+    $config.cpu_spoof == null
+    or ($config.cpu_spoof | type == "object"
+      and ((.blacklist // []) | type == "array" and all(.[]; valid_package))
+      and ((.with_cpu // []) | type == "array" and all(.[]; valid_package)))
+  )
+`;
 
 function escapeHtml(s) {
   return String(s ?? '')
@@ -456,10 +509,8 @@ async function callAPI(action, params = {}, postBody = null) {
 
 async function ksuJqUpdate(jqCmd, failMsg) {
   const out = await ksuExec(`
-    TMP=$(mktemp)
-    if ${jqCmd} > "$TMP" && [ -s "$TMP" ]; then
-      mv "$TMP" "${CONFIG_FILE}"
-      chmod 0644 "${CONFIG_FILE}"
+    TMP=$(mktemp "${CONFIG_FILE}.XXXXXX") || { echo '{"success": false, "error": "${failMsg}"}'; exit 0; }
+    if ${jqCmd} > "$TMP" && [ -s "$TMP" ] && chmod 0644 "$TMP" && mv -f "$TMP" "${CONFIG_FILE}"; then
       echo '{"success": true}'
     else
       rm -f "$TMP"
@@ -546,11 +597,12 @@ async function callKSU(action, params, postBody) {
       if ! printf '%s' "$PROFILE_NAME" | grep -Eq '^[A-Z][A-Z0-9_]*$'; then
         echo '{"success": false, "error": "invalid profile name"}'; exit 0
       fi
+      if ! printf '%s' "$BODY" | ${JQ} -e 'type == "object" and (.name | type == "string") and (del(.name) | ${PROFILE_SCHEMA_FILTER})' >/dev/null 2>&1; then
+        echo '{"success": false, "error": "invalid profile data"}'; exit 0
+      fi
       PROFILE_DATA=$(printf '%s' "$BODY" | ${JQ} -c 'del(.name)')
-      TMP=$(mktemp)
-      if ${JQ} --arg name "$PROFILE_NAME" --argjson data "$PROFILE_DATA" '.profiles[$name] = $data' "${CONFIG_FILE}" > "$TMP" && [ -s "$TMP" ]; then
-        mv "$TMP" "${CONFIG_FILE}"
-        chmod 0644 "${CONFIG_FILE}"
+      TMP=$(mktemp "${CONFIG_FILE}.XXXXXX") || { echo '{"success": false, "error": "failed to save profile"}'; exit 0; }
+      if ${JQ} --arg name "$PROFILE_NAME" --argjson data "$PROFILE_DATA" '.profiles[$name] = $data' "${CONFIG_FILE}" > "$TMP" && [ -s "$TMP" ] && chmod 0644 "$TMP" && mv -f "$TMP" "${CONFIG_FILE}"; then
         echo '{"success": true}'
       else
         rm -f "$TMP"
@@ -569,21 +621,21 @@ async function callKSU(action, params, postBody) {
     );
   }
 
-  if (action === 'get_apps_async') {
-    ksuExec(`
-      rm -f /data/local/tmp/gameunlocker_apps.json
-      pm list packages -3 2>/dev/null | cut -f2 -d: | sort | ${JQ} -R -s '{success: true, apps: [split("\\n")[] | select(length > 0) | {package: ., name: .}]}' > /data/local/tmp/gameunlocker_apps.json
-    `).catch(() => {});
-    return { success: true, message: 'fetching' };
-  }
-
-  if (action === 'poll_apps') {
-    try {
-      const out = await ksuExec('cat /data/local/tmp/gameunlocker_apps.json 2>/dev/null');
-      return JSON.parse(out);
-    } catch (e) {
-      return { success: false, message: 'not_ready' };
+  if (action === 'get_apps') {
+    const bridged = await fetchInstalledViaKsuBridge();
+    if (bridged && Array.isArray(bridged.apps) && bridged.apps.length > 0) {
+      return bridged;
     }
+    const out = await ksuExec(`
+      RAW=$(cmd package list packages -3 2>/dev/null)
+      [ -n "$RAW" ] || RAW=$(pm list packages -3 2>/dev/null)
+      printf '%s\\n' "$RAW" | tr -d '\\r' | sed -n 's/^package://p' | sort -u
+    `);
+    const pkgs = out.split('\n').map(s => s.trim()).filter(Boolean);
+    return {
+      success: true,
+      apps: pkgs.map(pkg => ({ package: pkg, name: pkg }))
+    };
   }
 
   if (action === 'upload_config') {
@@ -591,12 +643,15 @@ async function callKSU(action, params, postBody) {
     const body = typeof postBody === 'string' ? postBody : JSON.stringify(postBody);
     const b64 = toBase64Utf8(body);
     const out = await ksuExec(`
-      TMP=$(mktemp)
-      printf '%s' '${b64}' | base64 -d > "$TMP"
-      if ${JQ} -e '(.profiles | type == "object") and (.routing_rules | type == "array")' "$TMP" >/dev/null 2>&1; then
-        mv "$TMP" "${CONFIG_FILE}"
-        chmod 0644 "${CONFIG_FILE}"
-        echo '{"success": true}'
+      TMP=$(mktemp "${CONFIG_FILE}.XXXXXX") || { echo '{"success": false, "error": "Failed to create temporary config"}'; exit 0; }
+      if printf '%s' '${b64}' | base64 -d > "$TMP" &&
+         ${JQ} -e '${CONFIG_SCHEMA_FILTER}' "$TMP" >/dev/null 2>&1; then
+        if chmod 0644 "$TMP" && mv -f "$TMP" "${CONFIG_FILE}"; then
+          echo '{"success": true}'
+        else
+          rm -f "$TMP"
+          echo '{"success": false, "error": "Failed to replace config.json"}'
+        fi
       else
         rm -f "$TMP"
         echo '{"success": false, "error": "Invalid config JSON schema"}'
@@ -611,10 +666,12 @@ async function callKSU(action, params, postBody) {
       TMP_CLOUD=$(mktemp)
       if command -v curl >/dev/null 2>&1; then curl -fsSL --proto =https --tlsv1.2 "$CLOUD_URL" > "$TMP_CLOUD" 2>/dev/null; else wget -qO "$TMP_CLOUD" "$CLOUD_URL" 2>/dev/null; fi
       if [ -s "$TMP_CLOUD" ] && ${JQ} -e '(.profiles | type == "object")' "$TMP_CLOUD" >/dev/null 2>&1; then
-        TMP_MERGE=$(mktemp)
-        if ${JQ} -s '(.[0].profiles * .[1].profiles) as $mp | ((.[1].routing_rules // []) + (.[0].routing_rules // []) | unique_by(.pattern)) as $mr | .[0] | .profiles = $mp | .routing_rules = $mr' "${CONFIG_FILE}" "$TMP_CLOUD" > "$TMP_MERGE" 2>/dev/null && [ -s "$TMP_MERGE" ]; then
-          mv "$TMP_MERGE" "${CONFIG_FILE}"
-          chmod 0644 "${CONFIG_FILE}"
+        TMP_MERGE=$(mktemp "${CONFIG_FILE}.XXXXXX") || { rm -f "$TMP_CLOUD"; echo '{"success": false, "error": "Failed to create temporary config"}'; exit 0; }
+        if ${JQ} -s '(.[0].profiles * .[1].profiles) as $mp | ((.[1].routing_rules // []) + (.[0].routing_rules // []) | unique_by(.pattern)) as $mr | .[0] | .profiles = $mp | .routing_rules = $mr' "${CONFIG_FILE}" "$TMP_CLOUD" > "$TMP_MERGE" 2>/dev/null &&
+           [ -s "$TMP_MERGE" ] &&
+           ${JQ} -e '${CONFIG_SCHEMA_FILTER}' "$TMP_MERGE" >/dev/null 2>&1 &&
+           chmod 0644 "$TMP_MERGE" &&
+           mv -f "$TMP_MERGE" "${CONFIG_FILE}"; then
           echo '{"success": true}'
         else
           rm -f "$TMP_MERGE"
@@ -683,13 +740,14 @@ async function callKSU(action, params, postBody) {
   }
 
   if (action === 'clear_logs') {
-    await ksuExec(`
-      if [ -f /data/adb/gameunlocker/logs/session.log ]; then
-        printf '[%s] [WebUI] Logs cleared by user\\n' "$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)" > /data/adb/gameunlocker/logs/session.log
+    const out = await ksuExec(`
+      if rm -f /data/adb/gameunlocker/logs/session.log /data/adb/gameunlocker/logs/session.prev.log 2>/dev/null; then
+        echo '{"success": true}'
+      else
+        echo '{"success": false, "error": "Failed to clear GameUnlocker log files"}'
       fi
-      logcat -c 2>/dev/null || true
     `);
-    return { success: true };
+    return JSON.parse(out);
   }
 
   return { error: 'invalid action' };
@@ -901,14 +959,104 @@ async function toggleCpuList(pkg, mode) {
   } catch(e) { toast('Error updating list', 'error'); }
 }
 
+async function fetchInstalledViaKsuBridge() {
+  if (!window.ksu || typeof ksu.listPackages !== 'function' || ksu.listPackages.length > 1) return null;
+  try {
+    const raw = await Promise.race([
+      Promise.resolve(ksu.listPackages('user')),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000))
+    ]);
+    const pkgs = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (!Array.isArray(pkgs) || pkgs.length === 0) return null;
+    const infoMap = {};
+    if (typeof ksu.getPackagesInfo === 'function' && ksu.getPackagesInfo.length <= 1) {
+      try {
+        const infoRaw = await Promise.race([
+          Promise.resolve(ksu.getPackagesInfo(JSON.stringify(pkgs))),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))
+        ]);
+        const infos = typeof infoRaw === 'string' ? JSON.parse(infoRaw) : infoRaw;
+        if (Array.isArray(infos)) {
+          for (const item of infos) {
+            if (item && item.packageName) infoMap[item.packageName] = item;
+          }
+        }
+      } catch (_) {}
+    }
+    const filteredPkgs = pkgs.filter(pkg => infoMap[pkg]?.isSystem !== true).sort();
+    return {
+      success: true,
+      apps: filteredPkgs.map(pkg => ({
+        package: pkg,
+        name: infoMap[pkg]?.appLabel || pkg
+      }))
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+const KNOWN_GAME_NAMES = {
+  'com.tencent.ig': 'PUBG Mobile',
+  'com.pubg.imobile': 'BGMI',
+  'com.pubg.krmobile': 'PUBG Mobile KR',
+  'com.vng.pubgmobile': 'PUBG Mobile VN',
+  'com.rekoo.pubgm': 'PUBG Mobile TW',
+  'com.tencent.iglite': 'PUBG Mobile Lite',
+  'com.tencent.tmgp.pubgmhd': 'Peacekeeper Elite',
+  'com.activision.callofduty.shooter': 'Call of Duty: Mobile',
+  'com.garena.game.codm': 'COD Mobile (Garena)',
+  'com.tencent.tmgp.cod': 'COD Mobile (CN)',
+  'com.dts.freefireth': 'Free Fire',
+  'com.dts.freefiremax': 'Free Fire MAX',
+  'com.miHoYo.Yuanshen': 'Genshin Impact',
+  'com.HoYoverse.hkrpgoversea': 'Honkai: Star Rail',
+  'com.miHoYo.hkrpg': 'Honkai: Star Rail (CN)',
+  'com.HoYoverse.Nap': 'Zenless Zone Zero',
+  'com.kurogame.wutheringwaves.global': 'Wuthering Waves',
+  'com.mobile.legends': 'Mobile Legends: Bang Bang',
+  'com.levelinfinite.sgameGlobal': 'Honor of Kings',
+  'com.levelinfinite.sgame': 'Honor of Kings',
+  'com.tencent.tmgp.sgame': 'Honor of Kings (CN)',
+  'com.roblox.client': 'Roblox',
+  'com.epicgames.fortnite': 'Fortnite',
+  'com.mojang.minecraftpe': 'Minecraft',
+  'com.ea.gp.fifamobile': 'EA Sports FC Mobile',
+  'com.ea.gp.apexlegendsmobilefps': 'Apex Legends Mobile',
+  'com.miraclegames.farlight84': 'Farlight 84',
+  'com.supercell.brawlstars': 'Brawl Stars',
+  'com.supercell.clashofclans': 'Clash of Clans',
+  'com.supercell.clashroyale': 'Clash Royale',
+  'com.proximabeta.mf.uamo': 'Arena Breakout',
+  'com.pearlabyss.blackdesertm.gl': 'Black Desert Mobile'
+};
+
+const GAME_PKG_RE = /(tencent|krafton|pubg|mihoyo|hoyoverse|garena|gameloft|supercell|activision|epicgames|riotgames|roblox|mojang|kurogame|netmarble|nexon|pearlabyss|levelinfinite|proximabeta|miniclip|zynga|rovio|kiloo|outfit7|dts\.freefire|mobile\.legends|ea\.gp|arena|valorant|fortnite|brawlstars|clash|asphalt|codm|\bgame\b|\.game\.|\.games\b|fps|moba)/i;
+
+function isLikelyGame(app) {
+  if (!app) return false;
+  if (app.isGame) return true;
+  const pkg = app.package || '';
+  if (KNOWN_GAME_NAMES[pkg]) return true;
+  if ((config?.routing_rules || []).some(r => r.pattern === pkg)) return true;
+  if ((config?.cpu_spoof?.with_cpu || []).includes(pkg)) return true;
+  return GAME_PKG_RE.test(pkg);
+}
+
 function gameIcon(pkg) {
   const label = appName(pkg).replace(/[^a-zA-Z0-9]/g, '');
-  return escapeHtml((label.slice(0, 2) || 'APP').toUpperCase());
+  const initials = escapeHtml((label.slice(0, 2) || 'APP').toUpperCase());
+  if (IS_KSU) {
+    const safePkg = escapeHtml(pkg);
+    return `<img src="ksu://icon/${safePkg}" alt="" onerror="this.replaceWith(document.createTextNode('${initials}'))">`;
+  }
+  return initials;
 }
 
 function appName(pkg) {
   const found = allApps.find(a => a.package === pkg);
   if (found && found.name && found.name !== pkg) return found.name;
+  if (KNOWN_GAME_NAMES[pkg]) return KNOWN_GAME_NAMES[pkg];
   const parts = pkg.split('.');
   return parts[parts.length - 1].replace(/([A-Z])/g, ' $1').trim();
 }
@@ -976,53 +1124,90 @@ function selectChip(name, chipEl) {
   if (chipEl) chipEl.classList.add('selected');
 }
 
-let pollAttempts = 0;
-function startLoadApps() {
-  pollAttempts = 0;
-  callAPI('get_apps_async').catch(() => {});
-  if (appsPolling) clearInterval(appsPolling);
-  appsPolling = setInterval(pollApps, 1500);
+function setAppFilter(mode) {
+  appFilterMode = mode;
+  const gBtn = document.getElementById('app-filter-games');
+  const aBtn = document.getElementById('app-filter-all');
+  if (gBtn) {
+    gBtn.classList.toggle('btn-primary', mode === 'games');
+    gBtn.classList.toggle('btn-ghost', mode !== 'games');
+  }
+  if (aBtn) {
+    aBtn.classList.toggle('btn-primary', mode === 'all');
+    aBtn.classList.toggle('btn-ghost', mode !== 'all');
+  }
+  renderAppList(document.getElementById('app-search')?.value || '');
 }
 
-async function pollApps() {
-  pollAttempts++;
-  if (pollAttempts > 15) {
-    clearInterval(appsPolling);
-    appsPolling = null;
-    if (!appsLoaded) {
-      document.getElementById('app-list').innerHTML = '<div style="padding:24px;text-align:center;color:var(--muted)">Timed out loading apps — enter package name above</div>';
-    }
-    return;
-  }
+async function startLoadApps() {
+  if (appsLoading) return;
+  appsLoading = true;
+  const el = document.getElementById('app-list');
+  if (el) el.innerHTML = '<div class="center-loader"><div class="loader"></div>Loading apps…</div>';
   try {
-    const d = await callAPI('poll_apps');
-    if (d.success && d.apps) {
-      clearInterval(appsPolling);
-      appsPolling = null;
+    const d = await callAPI('get_apps');
+    if (d && d.success && Array.isArray(d.apps)) {
       appsLoaded = true;
-      allApps = d.apps;
-      renderAppList(document.getElementById('app-search')?.value || '');
+      allApps = d.apps.map(a => ({ ...a, _isGame: isLikelyGame(a) }));
+      const hasGames = allApps.some(a => a._isGame);
+      setAppFilter(hasGames ? 'games' : 'all');
+    } else {
+      throw new Error((d && d.error) || 'Failed to read installed apps');
     }
-  } catch(e) {}
+  } catch (e) {
+    if (el) {
+      el.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted)">
+        <p style="margin-bottom:10px">${escapeHtml(e.message || 'Could not load installed apps')}</p>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="appsLoading=false;startLoadApps()">Retry</button>
+      </div>`;
+    }
+  } finally {
+    appsLoading = false;
+  }
 }
 
 function renderAppList(query) {
   const el = document.getElementById('app-list');
-  if (!appsLoaded) { el.innerHTML = '<div class="center-loader"><div class="loader"></div>Loading apps…</div>'; return; }
+  if (!appsLoaded) {
+    if (!appsLoading) startLoadApps();
+    return;
+  }
+  const configuredSet = new Set((config?.routing_rules || []).map(r => r.pattern));
   const q = query.toLowerCase().trim();
-  const filtered = q ? allApps.filter(a =>
-    (a.name||'').toLowerCase().includes(q) || a.package.toLowerCase().includes(q)
-  ) : allApps;
-  if (filtered.length === 0) { el.innerHTML = '<div style="padding:24px;text-align:center;color:var(--muted)">No apps found</div>'; return; }
-  el.innerHTML = filtered.slice(0,100).map(a =>
-    `<div class="app-item" data-pkg="${escapeHtml(a.package)}" onclick="selectApp(this.dataset.pkg, this)">
+  const baseList = q
+    ? allApps
+    : (appFilterMode === 'games' ? allApps.filter(a => a._isGame) : allApps);
+
+  const filtered = (q ? baseList.filter(a => {
+    const label = appName(a.package).toLowerCase();
+    return label.includes(q) || a.package.toLowerCase().includes(q);
+  }) : baseList).slice().sort((a, b) => {
+    if (a._isGame !== b._isGame) return a._isGame ? -1 : 1;
+    return appName(a.package).localeCompare(appName(b.package));
+  });
+
+  if (filtered.length === 0) {
+    const hint = (!q && appFilterMode === 'games')
+      ? 'No games detected — switch to All Apps or type package name above'
+      : 'No matching apps found';
+    el.innerHTML = `<div style="padding:24px;text-align:center;color:var(--muted)">${hint}</div>`;
+    return;
+  }
+
+  el.innerHTML = filtered.map(a => {
+    const label = appName(a.package);
+    const badge = configuredSet.has(a.package)
+      ? '<span class="badge badge-green">Added</span>'
+      : (a._isGame ? '<span class="badge badge-accent">Game</span>' : '');
+    return `<div class="app-item" data-pkg="${escapeHtml(a.package)}" onclick="selectApp(this.dataset.pkg, this)">
       <div class="app-item-icon">${gameIcon(a.package)}</div>
       <div class="app-item-info">
-        <div class="app-item-name">${escapeHtml(a.name || a.package)}</div>
+        <div class="app-item-name">${escapeHtml(label)}</div>
         <div class="app-pkg">${escapeHtml(a.package)}</div>
       </div>
-    </div>`
-  ).join('');
+      ${badge}
+    </div>`;
+  }).join('');
 }
 
 function filterApps(q) { renderAppList(q); }
@@ -1248,8 +1433,10 @@ async function clearLogs() {
   try {
     const d = await callAPI('clear_logs');
     if (d.success) {
-      toast('Logs cleared', 'success');
-      await loadLogs();
+      logData.session = '';
+      logData.prev = '';
+      if (activeLogSource !== 'logcat') renderLogLines();
+      toast('GameUnlocker logs cleared; Android logcat was left unchanged', 'success');
     } else {
       toast(d.error || 'Failed to clear logs', 'error');
     }
@@ -1260,10 +1447,6 @@ function openOverlay(id) { document.getElementById(id).classList.add('active'); 
 function closeOverlay(id) {
   document.getElementById(id).classList.remove('active');
   document.body.style.overflow='';
-  if (id === 'overlay-add-game' && appsPolling) {
-    clearInterval(appsPolling);
-    appsPolling = null;
-  }
 }
 
 let toastTimer;
