@@ -19,7 +19,7 @@ MOD_VER=$(unzip -p "$ZIPFILE" module.prop 2>/dev/null | grep '^version=' | cut -
 
 print_modname() {
   ui_print "**********************************"
-  ui_print "  Game Unlocker ${MOD_VER:-v2.3.0-beta.1}"
+  ui_print "  Game Unlocker ${MOD_VER:-v2.3.0-beta.2}"
   ui_print "**********************************"
   ui_print "- Device  : $Market_Name ($Model / $Device)"
   ui_print "- Android : $Android (SDK $Android_SDK)"

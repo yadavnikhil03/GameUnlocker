@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.3.0-beta.2 (Beta 2)
+
+### Stability
+- Check the controller's abstract socket before starting it, avoiding repeated launch attempts when the daemon is already listening.
+
+### WebUI
+- Add a theme button that follows the device theme by default and remembers manual light or dark selections.
+- Refine the responsive layout, typography, icons, and color contrast across the dashboard and settings.
+- Respect reduced-motion preferences and keep narrow-screen layouts within the viewport.
+
 ## v2.3.0-beta.1 (Beta 1)
 
 ### Android 12–17 Compatibility & Native Stability
