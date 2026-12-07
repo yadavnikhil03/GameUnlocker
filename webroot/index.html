@@ -4,267 +4,399 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Game Unlocker</title>
+<script>
+(function () {
+  var mode = 'system';
+  try {
+    var savedMode = localStorage.getItem('gu_theme');
+    if (savedMode === 'light' || savedMode === 'dark') mode = savedMode;
+  } catch (error) {
+    console.warn('Could not read the saved theme preference.', error);
+  }
+  var prefersDark = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.themeMode = mode;
+  document.documentElement.dataset.theme = mode === 'dark' || (mode === 'system' && prefersDark) ? 'dark' : 'light';
+})();
+</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg:#0f0f0f;--surface:#1a1a1a;--surface2:#232323;--border:#2a2a2a;
-  --text:#f0f0f0;--muted:#8a8a8a;--accent:#5c6ee6;--accent2:#7c3aed;
-  --green:#22c55e;--red:#ef4444;--yellow:#f59e0b;
-  --radius:14px;--radius-sm:8px;
+  color-scheme:light;
+  --bg:#f4f6f8;--surface:#fff;--surface2:#eef1f5;--border:#dfe3e8;
+  --text:#1b1d21;--muted:#5e626a;--accent:#315f9b;--accent-strong:#234b80;
+  --accent-soft:#e1ebf8;--green:#216c45;--green-soft:#e5f3e9;
+  --red:#b3261e;--red-soft:#f9dedc;--yellow:#805500;
+  --radius:16px;--radius-sm:10px;
 }
-body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;padding-top:env(safe-area-inset-top,var(--window-inset-top,0px));padding-bottom:calc(100px + env(safe-area-inset-bottom,var(--window-inset-bottom,0px)));min-height:100vh}
-.container{max-width:640px;margin:0 auto;padding:0 16px}
-
-.header{padding:20px 0 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);margin-bottom:8px}
-.header-icon{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;flex-shrink:0}
-.header-icon svg{width:20px;height:20px;fill:#fff}
-.header-text h1{font-size:18px;font-weight:700;letter-spacing:-0.3px}
-.header-text p{font-size:12px;color:var(--muted);margin-top:1px}
-
-.tabs{display:flex;gap:2px;background:var(--surface);border-radius:12px;padding:4px;margin:16px 0}
-.tab{flex:1;text-align:center;padding:9px 6px;border-radius:9px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;transition:all .2s;border:none;background:transparent}
-.tab.active{background:var(--surface2);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.4)}
-
-.section{display:none;padding-top:4px}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.55;font-optical-sizing:auto;font-kerning:normal;-webkit-font-smoothing:antialiased;padding:env(safe-area-inset-top,var(--window-inset-top,0px)) 0 calc(32px + env(safe-area-inset-bottom,var(--window-inset-bottom,0px)));min-height:100vh}
+.container{max-width:1080px;margin:0 auto;padding:0 28px}
+.header{min-height:78px;padding:14px 0;display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--border)}
+.brand-lockup{display:flex;align-items:center;gap:11px;min-width:0}
+.brand-mark{width:42px;height:42px;display:grid;place-items:center;flex:0 0 auto;border:1px solid transparent;border-radius:12px;background:var(--accent);color:#fff}
+.brand-mark svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.header-text h1{font-size:19px;font-weight:650;letter-spacing:-.035em;line-height:1.25}
+.header-text p{font-size:12.5px;line-height:1.4;color:var(--muted);margin-top:2px;letter-spacing:.005em}
+.theme-toggle{position:relative;display:grid;place-items:center;width:44px;height:44px;flex:0 0 auto;border:1px solid var(--border);border-radius:50%;background:var(--surface);color:var(--muted);cursor:pointer;transition:background .18s,color .18s,border-color .18s,transform .18s}
+.theme-toggle:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.theme-toggle:active{transform:scale(.92)}
+.theme-toggle:focus-visible{outline:3px solid rgba(49,95,155,.34);outline-offset:3px}
+.theme-icon{position:absolute;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .42s cubic-bezier(.2,.8,.2,1),opacity .2s ease}
+.theme-icon-sun{opacity:1;transform:rotate(0) scale(1)}
+.theme-icon-moon{opacity:0;transform:rotate(-70deg) scale(.45)}
+:root[data-theme="dark"] .theme-icon-sun{opacity:0;transform:rotate(80deg) scale(.45)}
+:root[data-theme="dark"] .theme-icon-moon{opacity:1;transform:rotate(0) scale(1)}
+.tabs{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--border);margin:12px 0 24px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{position:relative;flex:0 0 auto;min-width:92px;text-align:center;padding:12px 16px;color:var(--muted);font-size:14px;font-weight:550;cursor:pointer;transition:color .18s;border:0;background:transparent}
+.tab::after{content:"";position:absolute;left:16px;right:16px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:transparent;transform:scaleX(.35);opacity:0;transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .18s}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent)}
+.tab.active::after{background:var(--accent);transform:scaleX(1);opacity:1}
+.section{display:none;padding:0 0 24px}
 .section.active{display:block}
-.section-title{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:20px 0 10px}
-
-.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:10px;transition:border-color .2s}
-.card:hover{border-color:var(--accent)}
-.card-row{display:flex;align-items:center;gap:12px}
-.card-icon{width:42px;height:42px;border-radius:10px;background:var(--surface2);display:grid;place-items:center;flex-shrink:0;font-size:13px;font-weight:700;color:var(--accent);overflow:hidden}
+.page-top{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:8px 0 22px}
+.page-heading{margin:8px 0 22px}
+.page-top .page-heading{margin:0}
+.page-heading h2{font-size:clamp(25px,3vw,29px);line-height:1.2;font-weight:650;letter-spacing:-.035em}
+.page-heading p{max-width:650px;color:var(--muted);font-size:14px;line-height:1.6;margin-top:7px}
+.form-note{font-size:13px;color:var(--muted);margin:-1px 0 16px}
+.form-section-label{font-size:12px;font-weight:650;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin:20px 0 12px}
+.eyebrow{font-size:12px;font-weight:650;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.section-title{font-size:15px;line-height:1.35;font-weight:650;color:var(--text);letter-spacing:-.02em;margin:26px 0 12px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:12px;transition:border-color .18s}
+.card:hover{border-color:#cbd2da}
+.card-row{display:flex;align-items:center;gap:14px}
+.card-icon{width:44px;height:44px;border-radius:11px;background:var(--surface2);display:grid;place-items:center;flex-shrink:0;font-size:13px;font-weight:700;color:var(--accent);overflow:hidden}
 .card-icon img,.app-item-icon img{width:100%;height:100%;object-fit:cover;display:block}
 .card-info{flex:1;min-width:0}
-.card-name{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card-sub{font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-name{font-size:15px;line-height:1.35;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-sub{font-size:13px;line-height:1.5;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-info>.card-name,.card-info>.card-sub{display:block}
 .card-actions{display:flex;gap:6px;flex-shrink:0}
-
-.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:var(--radius-sm);font-size:14px;font-weight:500;cursor:pointer;border:none;transition:all .2s;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:background .18s,color .18s,border-color .18s;white-space:nowrap}
 .btn-primary{background:var(--accent);color:#fff}
-.btn-primary:hover{background:#4a5dd4;transform:translateY(-1px)}
-.btn-danger{background:transparent;color:var(--red);border:1px solid rgba(239,68,68,.3)}
-.btn-danger:hover{background:rgba(239,68,68,.1)}
-.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
-.btn-ghost:hover{color:var(--text);border-color:var(--muted)}
-.btn-sm{padding:6px 12px;font-size:12px;border-radius:6px}
-.btn-icon{width:34px;height:34px;padding:0;border-radius:50%;background:transparent;border:none;color:var(--muted);cursor:pointer;display:grid;place-items:center;transition:all .2s}
+.btn-primary:hover{background:var(--accent-strong)}
+.btn-danger{background:transparent;color:var(--red);border-color:#e8bbb8}
+.btn-danger:hover{background:var(--red-soft)}
+.btn-ghost{background:var(--surface);color:var(--text);border-color:var(--border)}
+.btn-ghost:hover{background:var(--surface2)}
+.btn-sm{min-height:36px;padding:7px 13px;font-size:13px}
+.btn-icon{width:42px;height:42px;padding:0;border-radius:50%;background:transparent;border:none;color:var(--muted);cursor:pointer;display:grid;place-items:center;transition:background .18s,color .18s}
 .btn-icon:hover{background:var(--surface2);color:var(--text)}
-.btn-icon.del:hover{color:var(--red)}
-.btn-icon svg{width:17px;height:17px}
+.btn-icon.del:hover{background:var(--red-soft);color:var(--red)}
+.btn-icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btn-icon:hover svg{transform:scale(1.08) rotate(-4deg)}
 .btn-full{width:100%;justify-content:center}
-
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
-.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;text-align:center}
-.stat-val{font-size:22px;font-weight:700;color:var(--accent)}
-.stat-label{font-size:11px;color:var(--muted);margin-top:2px}
-.device-card{background:linear-gradient(135deg,rgba(92,110,230,.15),rgba(124,58,237,.1));border:1px solid rgba(92,110,230,.3);border-radius:var(--radius);padding:16px;margin-bottom:16px}
-.device-card .dc-model{font-size:17px;font-weight:700}
-.device-card .dc-sub{font-size:12px;color:var(--muted);margin-top:3px}
-.device-card .dc-soc{display:inline-flex;align-items:center;gap:6px;background:rgba(92,110,230,.2);border-radius:6px;padding:4px 10px;font-size:12px;margin-top:10px;font-weight:500}
-
-.badge{font-size:11px;font-weight:600;padding:3px 9px;border-radius:9999px;white-space:nowrap}
-.badge-green{background:rgba(34,197,94,.15);color:var(--green);border:1px solid rgba(34,197,94,.25)}
-.badge-accent{background:rgba(92,110,230,.15);color:var(--accent);border:1px solid rgba(92,110,230,.25)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:18px 0 28px;border-block:1px solid var(--border)}
+.stat{min-width:0;background:transparent;border:0;border-right:1px solid var(--border);border-radius:0;padding:14px 16px}
+.stat:last-child{border-right:0}
+.stat-val{font-size:24px;line-height:1.15;font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--text)}
+.stat-label{font-size:12.5px;line-height:1.4;color:var(--muted);margin-top:5px}
+.device-card{display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 18px;margin-bottom:10px}
+.dc-device-icon{width:46px;height:46px;border-radius:16px;background:var(--surface2);color:var(--accent);display:grid;place-items:center;flex:0 0 auto}
+.dc-device-icon svg{width:23px;height:23px}
+.device-card .dc-overline{font-size:12px;color:var(--muted);font-weight:550}
+.device-card .dc-model{font-size:16px;font-weight:650;margin-top:2px}
+.device-card .dc-sub{font-size:13px;color:var(--muted);margin-top:1px}
+.device-card .dc-soc{display:inline-flex;align-items:center;gap:7px;background:var(--surface2);color:var(--text);border-radius:999px;padding:7px 11px;font-size:12px;margin-left:auto;font-weight:550;white-space:nowrap}
+.action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.action-card{width:100%;min-height:80px;display:flex;align-items:center;gap:14px;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;cursor:pointer;color:inherit;font:inherit;transition:border-color .18s,background .18s}
+.action-card:hover{border-color:#cad5e3;background:#f8fafc}
+.action-card .card-icon{width:40px;height:40px;border-radius:10px}
+.action-card .card-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.action-card .card-sub{white-space:normal}
+.action-chevron{margin-left:auto;color:var(--muted);flex:0 0 auto}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 8px;border-radius:8px;white-space:nowrap}
+.badge-green{background:var(--green-soft);color:var(--green);border:1px solid #cce6d3}
+.badge-accent{background:var(--accent-soft);color:var(--accent);border:1px solid #ded2f0}
 .badge-muted{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
-
-.form-group{margin-bottom:14px}
-.form-label{font-size:12px;font-weight:500;color:var(--muted);display:block;margin-bottom:6px}
-.form-input{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-size:15px;padding:12px 14px;border-radius:var(--radius-sm);outline:none;font-family:inherit;transition:border-color .2s}
-.form-input:focus{border-color:var(--accent)}
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-select.form-input{appearance:none;-webkit-appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238a8a8a' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px;background-color:var(--surface2)}
-
-.search-wrap{position:relative;margin-bottom:10px}
-.search-wrap svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--muted);pointer-events:none}
-.search-wrap .form-input{padding-left:38px}
-
-.app-list{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);max-height:360px;overflow-y:auto}
-.app-list::-webkit-scrollbar{width:4px}
-.app-list::-webkit-scrollbar-thumb{background:#444;border-radius:4px}
+.form-group{margin-bottom:16px}
+.form-label{font-size:13px;font-weight:550;color:var(--text);display:block;margin-bottom:7px}
+.form-input{width:100%;min-height:48px;background:var(--surface);border:1px solid #c9c4ce;color:var(--text);font-size:15px;padding:11px 14px;border-radius:10px;outline:none;font-family:inherit;transition:border-color .18s,box-shadow .18s}
+.form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(49,95,155,.14)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+select.form-input{appearance:none;-webkit-appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23625e68' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+.search-wrap{position:relative;margin-bottom:12px}
+.search-wrap svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--muted);pointer-events:none}
+.search-wrap .form-input{padding-left:42px}
+.app-list{border:1px solid var(--border);border-radius:12px;background:var(--surface);max-height:360px;overflow-y:auto}
+.app-list::-webkit-scrollbar{width:5px}
+.app-list::-webkit-scrollbar-thumb{background:#c9c4ce;border-radius:5px}
 .app-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s}
 .app-item:last-child{border-bottom:none}
-.app-item:hover,.app-item.selected{background:rgba(92,110,230,.1)}
+.app-item:hover,.app-item.selected{background:var(--accent-soft)}
 .app-item.selected .app-pkg{color:var(--accent)}
-.app-item-icon{width:36px;height:36px;border-radius:9px;background:var(--surface2);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--accent);flex-shrink:0;overflow:hidden}
+.app-item-icon{width:40px;height:40px;border-radius:10px;background:var(--surface2);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--accent);flex-shrink:0;overflow:hidden}
 .app-item-info{flex:1;min-width:0}
-.app-item-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.app-pkg{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
-
-.profile-chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:9999px;padding:5px 12px;font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;user-select:none}
-.profile-chip:hover,.profile-chip.selected{background:rgba(92,110,230,.15);border-color:var(--accent);color:var(--accent)}
+.app-item-name{font-size:14px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-pkg{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.profile-chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:550;cursor:pointer;transition:background .15s,border-color .15s,color .15s;user-select:none}
+.profile-chip:hover,.profile-chip.selected{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .profile-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-
-#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:11px 20px;border-radius:12px;font-size:14px;font-weight:500;opacity:0;transition:all .3s;z-index:999;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,.5)}
+#toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%) translateY(100px);max-width:calc(100vw - 32px);background:#302d35;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:500;opacity:0;transition:all .25s;z-index:999;box-shadow:0 5px 18px rgba(20,15,30,.18)}
 #toast.show{transform:translateX(-50%) translateY(0);opacity:1}
-#toast.success{border-color:rgba(34,197,94,.4);color:var(--green)}
-#toast.error{border-color:rgba(239,68,68,.4);color:var(--red)}
-
-.loader{width:18px;height:18px;border:2px solid rgba(255,255,255,.15);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite;display:inline-block}
+#toast.success{background:#1d5e3b}
+#toast.error{background:#a52a24}
+.loader{width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
 @keyframes spin{to{transform:rotate(360deg)}}
 .center-loader{display:flex;align-items:center;justify-content:center;gap:10px;padding:32px;color:var(--muted)}
-
-.empty{text-align:center;padding:36px 16px;color:var(--muted);border:2px dashed var(--border);border-radius:var(--radius)}
+.empty{text-align:center;padding:36px 18px;color:var(--muted);background:var(--surface);border:1px solid var(--border);border-radius:14px}
 .empty p{font-size:14px}
-
-.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:none;align-items:flex-end}
+.overlay{position:fixed;inset:0;background:rgba(28,32,38,.48);z-index:200;display:none;align-items:flex-end;justify-content:center}
 .overlay.active{display:flex}
-.sheet{background:var(--surface);border-radius:20px 20px 0 0;padding:20px 16px;width:100%;max-height:90vh;overflow-y:auto;animation:slideUp .25s ease}
-@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
-.sheet-handle{width:36px;height:4px;background:var(--border);border-radius:9999px;margin:0 auto 16px}
-.sheet-title{font-size:17px;font-weight:700;margin-bottom:16px}
-
+.sheet{background:var(--bg);border:1px solid var(--border);border-radius:18px 18px 0 0;padding:20px 22px;width:100%;max-width:640px;max-height:92vh;overflow-y:auto;animation:slideUp .22s ease}
+@keyframes slideUp{from{transform:translateY(18px);opacity:.7}to{transform:translateY(0);opacity:1}}
+.sheet-handle{width:36px;height:4px;background:#c9c4ce;border-radius:999px;margin:0 auto 18px}
+.sheet-title{font-size:22px;line-height:1.25;font-weight:600;letter-spacing:-.3px;margin-bottom:8px}
+.sheet-description{font-size:14px;color:var(--muted);margin:0 0 22px}
 .divider{border:none;border-top:1px solid var(--border);margin:20px 0}
-
-.log-box{background:#0a0a0a;border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;font-family:monospace;font-size:12px;line-height:1.65;color:#c7c7c7;max-height:400px;overflow-y:auto}
+.log-box{background:#211f26;border:1px solid #3b3740;border-radius:12px;padding:14px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.7;color:#e5e0e9;max-height:440px;overflow:auto}
 .log-line{white-space:pre-wrap;word-break:break-all;padding:1px 0}
-.log-line.accent{color:var(--accent)}
-.log-line.ok{color:var(--green)}
-.log-line.warn{color:var(--yellow)}
-.log-line.err{color:var(--red)}
-.log-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
-.log-toolbar .form-input{flex:1 1 160px;padding:8px 12px;font-size:13px}
+.log-line.accent{color:#cdbdf2}
+.log-line.ok{color:#a7d6b3}
+.log-line.warn{color:#f4c977}
+.log-line.err{color:#ffb4ab}
+.log-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 10px}
+.log-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.log-toolbar .form-input{flex:1 1 180px;min-height:40px;padding:8px 12px;font-size:14px}
 .log-sources{display:flex;gap:6px;margin-top:8px}
+button:focus-visible,.tab:focus-visible,.profile-chip:focus-visible{outline:3px solid rgba(49,95,155,.34);outline-offset:2px}
+:root[data-theme="dark"]{
+  color-scheme:dark;--bg:#111317;--surface:#1b1e23;--surface2:#24282e;--border:#33383f;
+  --text:#e5e7eb;--muted:#a9afb8;--accent:#a8c7fa;--accent-strong:#c5d8ff;
+  --accent-soft:#26364b;--green:#a8d5b5;--green-soft:#203a2b;--red:#ffb4ab;
+  --red-soft:#4a2928;--yellow:#f1c979
+}
+:root[data-theme="dark"] .brand-mark{background:#263b5d;color:#d6e2ff}
+:root[data-theme="dark"] .card:hover{border-color:#4b5563}
+:root[data-theme="dark"] .action-card:hover{background:#20252b;border-color:#46515e}
+:root[data-theme="dark"] .badge-green{border-color:#345540}
+:root[data-theme="dark"] .badge-accent{border-color:#54466e}
+:root[data-theme="dark"] .form-input{border-color:#514b56}
+:root[data-theme="dark"] .app-list::-webkit-scrollbar-thumb{background:#625b68}
+:root[data-theme="dark"] .sheet-handle{background:#5b5560}
+@media(min-width:700px){
+  .section.active#tab-dashboard{display:block}
+  .overlay{align-items:center;padding:24px}
+  .sheet{border-radius:18px}
+}
+@media(max-width:640px){
+  .container{padding:0 16px}
+  .header{min-height:68px}
+  .tabs{margin:8px 0 20px}
+  .tab{min-width:74px;padding:11px 12px;font-size:13px}
+  .page-heading{margin:6px 0 18px}
+  .page-top{align-items:flex-start;flex-direction:column;gap:12px}
+  .page-top .btn{width:100%}
+  .page-heading h2{font-size:25px}
+  .stats{gap:8px;margin:14px 0 24px}
+  .stat{padding:13px 10px;border-radius:0}
+  .stat-val{font-size:22px}
+  .stat-label{font-size:12px}
+  .device-card{gap:11px;padding:14px}
+  .dc-device-icon{width:40px;height:40px;border-radius:14px}
+  .device-card .dc-soc{margin-left:auto;padding:6px 8px;font-size:11px}
+  .action-grid{grid-template-columns:1fr;gap:9px}
+  .action-card{min-height:76px;gap:10px;padding:12px;border-radius:12px}
+  .action-card .card-icon{width:36px;height:36px;border-radius:9px}
+  .action-card .card-name{font-size:14px}
+  .action-card .card-sub{font-size:12px}
+  .form-grid{gap:9px}
+  .log-sources{gap:4px}
+  .log-sources .btn{padding:6px 10px}
+  .log-header{align-items:flex-start;flex-direction:column}
+  .log-header .badge{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  .log-toolbar{gap:6px}
+  .log-toolbar .form-input{flex-basis:100%}
+}
+@media(max-width:380px){
+  .device-card{display:grid;grid-template-columns:40px minmax(0,1fr)}
+  .dc-device-icon{grid-row:1 / 3}
+  .device-card .dc-soc{grid-column:2;margin:4px 0 0;max-width:100%;white-space:normal;overflow:visible;text-overflow:clip;justify-self:start}
+  .form-grid{grid-template-columns:1fr}
+}
+@media(max-width:640px){
+  #games-list .card-sub,.profile-card .card-name,.profile-card .card-sub{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+  .profile-card .badge{white-space:normal;overflow-wrap:anywhere}
+  #cpu-spoof-section .card-sub{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
 </style>
 </head>
 <body>
 <div class="container">
 
   <div class="header">
-    <div class="header-icon">
-      <svg viewBox="0 0 24 24"><path d="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5S14.67 12 15.5 12s1.5.67 1.5 1.5S16.33 15 15.5 15zm3-3c-.83 0-1.5-.67-1.5-1.5S17.67 10 18.5 10s1.5.67 1.5 1.5S19.33 12 18.5 12z"/></svg>
+    <div class="brand-lockup">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M8.5 11V8.3a3.5 3.5 0 0 1 6.8-1.1"/>
+          <path d="M6.8 12.1h10.4a2.8 2.8 0 0 1 2.7 2l.8 2.7a1.7 1.7 0 0 1-2.7 1.8l-2.3-1.7H8.3L6 18.6a1.7 1.7 0 0 1-2.7-1.8l.8-2.7a2.8 2.8 0 0 1 2.7-2Z"/>
+          <path d="M8.2 14.2v3m-1.5-1.5h3"/>
+          <circle cx="15.7" cy="14.8" r=".7"/>
+          <circle cx="17.5" cy="16.5" r=".7"/>
+        </svg>
+      </span>
+      <div class="header-text">
+        <h1>Game Unlocker</h1>
+        <p>Manage game profiles</p>
+      </div>
     </div>
-    <div class="header-text">
-      <h1>Game Unlocker</h1>
-      <p>Per-app device &amp; GPU spoofing</p>
-    </div>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle dark mode" aria-pressed="false" title="Switch to dark theme">
+      <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+      <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.4A8.5 8.5 0 0 1 8.6 3.8 8.5 8.5 0 1 0 20.2 15.4Z"/></svg>
+    </button>
   </div>
 
   <div class="tabs">
-    <button class="tab active" onclick="switchTab('dashboard')">Dashboard</button>
+    <button class="tab active" onclick="switchTab('dashboard')">Overview</button>
     <button class="tab" onclick="switchTab('games')">Games</button>
     <button class="tab" onclick="switchTab('profiles')">Profiles</button>
     <button class="tab" onclick="switchTab('logs')">Logs</button>
   </div>
 
   <div class="section active" id="tab-dashboard">
+    <div class="page-top">
+      <div class="page-heading">
+        <h2>Overview</h2>
+        <p>Assign a device profile to a game. Restart that game to apply the change.</p>
+      </div>
+      <button class="btn btn-primary" onclick="switchTab('games');openAddGame()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Add a game
+      </button>
+    </div>
     <div class="device-card" id="dc-card">
-      <div class="dc-model" id="dc-model">Loading…</div>
-      <div class="dc-sub" id="dc-sub"></div>
+      <div class="dc-device-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M10 18.5h4"/></svg>
+      </div>
+      <div class="card-info">
+        <div class="dc-overline">This phone</div>
+        <div class="dc-model" id="dc-model">Checking device…</div>
+        <div class="dc-sub" id="dc-sub"></div>
+      </div>
       <div class="dc-soc" id="dc-soc" style="display:none">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M6 2v2H4v2h2v2H4v2h2v2H4v2h2v2H4v2h2v2h2v2h2v-2h2v2h2v-2h2v2h2v-2h2v-2h-2v-2h2v-2h-2v-2h2v-2h-2V8h2V6h-2V4h-2V2h-2v2h-2V2h-2v2H8V2H6zm2 4h8v12H8V6z"/></svg>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg>
         <span id="dc-soc-text"></span>
       </div>
     </div>
     <div class="stats">
-      <div class="stat"><div class="stat-val" id="stat-games">—</div><div class="stat-label">Games</div></div>
+      <div class="stat"><div class="stat-val" id="stat-games">—</div><div class="stat-label">Game rules</div></div>
       <div class="stat"><div class="stat-val" id="stat-profiles">—</div><div class="stat-label">Profiles</div></div>
-      <div class="stat"><div class="stat-val" id="stat-android">—</div><div class="stat-label">Android</div></div>
+      <div class="stat"><div class="stat-val" id="stat-android">—</div><div class="stat-label">Android version</div></div>
     </div>
-    <div class="section-title">Quick Actions</div>
-    <div class="card" style="cursor:pointer" onclick="switchTab('games');openAddGame()">
-      <div class="card-row">
-        <div class="card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></div>
-        <div class="card-info"><div class="card-name">Add a Game</div><div class="card-sub">Pick an app and assign a spoof profile</div></div>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--muted)"><path d="m9 18 6-6-6-6"/></svg>
-      </div>
+    <div class="section-title">Back up your settings</div>
+    <div class="action-grid">
+      <button class="action-card" type="button" onclick="backupConfig()">
+        <span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4"/><path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span>
+        <span class="card-info"><span class="card-name">Back up settings</span><span class="card-sub">Save a copy of your profiles and game rules</span></span>
+        <svg class="action-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+      <button class="action-card" type="button" onclick="document.getElementById('restore-file').click()">
+        <span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span>
+        <span class="card-info"><span class="card-name">Restore settings</span><span class="card-sub">Load a settings file you saved earlier</span></span>
+        <svg class="action-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
     </div>
-    <div class="card" style="cursor:pointer" onclick="switchTab('logs');loadLogs()">
-      <div class="card-row">
-        <div class="card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg></div>
-        <div class="card-info"><div class="card-name">View Logs</div><div class="card-sub">Check if hooks are firing for your games</div></div>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--muted)"><path d="m9 18 6-6-6-6"/></svg>
-      </div>
-    </div>
-    <div class="card" style="cursor:pointer" onclick="backupConfig()">
-      <div class="card-row">
-        <div class="card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg></div>
-        <div class="card-info"><div class="card-name">Backup Config</div><div class="card-sub">Export your configuration as JSON</div></div>
-      </div>
-    </div>
-    <div class="card" style="cursor:pointer" onclick="document.getElementById('restore-file').click()">
-      <div class="card-row">
-        <div class="card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/></svg></div>
-        <div class="card-info"><div class="card-name">Restore Config</div><div class="card-sub">Import configuration from a JSON file</div></div>
-        <input type="file" id="restore-file" style="display:none" accept=".json" onchange="restoreConfig(event)">
-      </div>
-    </div>
+    <input type="file" id="restore-file" hidden accept=".json" onchange="restoreConfig(event)">
   </div>
 
   <div class="section" id="tab-games">
-    <button class="btn btn-primary btn-full" style="margin-top:4px" id="btn-add-game" onclick="openAddGame()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-      Add Game
-    </button>
-    <div class="section-title">Configured Games <span id="games-count" style="color:var(--accent)"></span></div>
+    <div class="page-top">
+      <div class="page-heading">
+        <h2>Games</h2>
+        <p>Choose which device profile each game uses. Restart a game after changing its profile.</p>
+      </div>
+      <button class="btn btn-primary" id="btn-add-game" onclick="openAddGame()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Add a game
+      </button>
+    </div>
+    <div class="section-title">Assigned games <span id="games-count" style="color:var(--accent)"></span></div>
     <div id="games-list"><div class="center-loader"><div class="loader"></div>Loading games…</div></div>
-    <div class="section-title">CPU Spoof &amp; App Blacklist</div>
+    <div class="section-title">CPU information</div>
     <div id="cpu-spoof-section"></div>
   </div>
 
   <div class="section" id="tab-profiles">
-    <button class="btn btn-primary btn-full" style="margin-top:4px" onclick="openAddProfile()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-      New Device Profile
+    <div class="page-top">
+      <div class="page-heading">
+        <h2>Profiles</h2>
+        <p>A profile changes the device details selected games can read. Your phone's Android API level stays the same.</p>
+      </div>
+      <button class="btn btn-primary" onclick="openAddProfile()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Create profile
+      </button>
+    </div>
+    <button class="btn btn-ghost" style="margin-bottom:14px" onclick="updateCloudProfiles()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15.5a4 4 0 0 0-3.8-6A5.5 5.5 0 0 0 5.7 11 3.5 3.5 0 0 0 6 18h10"/><path d="M13 14v6m0 0-2.5-2.5M13 20l2.5-2.5"/></svg>
+      Get shared profiles
     </button>
-    <button class="btn btn-ghost btn-full" style="margin-top:8px" onclick="updateCloudProfiles()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15v-4H8l4-4 4 4h-3v4h-2z"/></svg>
-      Update Rules from Cloud
-    </button>
-    <div class="section-title">Device Profiles</div>
+    <div class="section-title">Available profiles</div>
     <div id="profiles-list"><div class="center-loader"><div class="loader"></div>Loading profiles…</div></div>
   </div>
 
   <div class="section" id="tab-logs">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px">
-      <div class="log-sources" style="margin-top:0">
-        <button class="btn btn-sm btn-primary" id="log-src-session" onclick="setLogSource('session')">Session</button>
-        <button class="btn btn-sm btn-ghost" id="log-src-logcat" onclick="setLogSource('logcat')">Logcat</button>
-        <button class="btn btn-sm btn-ghost" id="log-src-prev" onclick="setLogSource('prev')">Prev Boot</button>
+    <div class="page-heading">
+      <h2>Logs</h2>
+      <p>Use these entries to check whether Game Unlocker started and connected to a game.</p>
+    </div>
+    <div class="log-header">
+      <div class="log-sources">
+        <button class="btn btn-sm btn-primary" id="log-src-session" onclick="setLogSource('session')">Module</button>
+        <button class="btn btn-sm btn-ghost" id="log-src-logcat" onclick="setLogSource('logcat')">Android</button>
+        <button class="btn btn-sm btn-ghost" id="log-src-prev" onclick="setLogSource('prev')">Previous boot</button>
       </div>
-      <span class="badge badge-muted" id="daemon-status-badge">Daemon: ?</span>
+      <span class="badge badge-muted" id="daemon-status-badge">Controller status: checking</span>
     </div>
     <div class="log-toolbar">
-      <input class="form-input" id="log-filter" type="search" placeholder="Filter logs…" oninput="renderLogLines()" autocomplete="off">
+      <input class="form-input" id="log-filter" type="search" placeholder="Find text in these logs" oninput="renderLogLines()" autocomplete="off">
       <button class="btn btn-ghost btn-sm" onclick="loadLogs()">Refresh</button>
       <button class="btn btn-ghost btn-sm" onclick="copyLogs()">Copy</button>
       <button class="btn btn-ghost btn-sm" onclick="saveLogs()">Save</button>
-      <button class="btn btn-danger btn-sm" onclick="clearLogs()">Clear Module Logs</button>
+      <button class="btn btn-danger btn-sm" onclick="clearLogs()">Clear module logs</button>
     </div>
-    <div id="log-area"><div class="empty"><p>Tap Refresh to load session and logcat output</p></div></div>
+    <div id="log-area"><div class="empty"><p>Choose Refresh to load the latest entries.</p></div></div>
   </div>
 </div>
 
 <div class="overlay" id="overlay-add-game" onclick="closeOverlay('overlay-add-game')">
   <div class="sheet" onclick="event.stopPropagation()">
     <div class="sheet-handle"></div>
-    <div class="sheet-title">Add Game</div>
+    <div class="sheet-title">Add a game</div>
+    <p class="sheet-description">Choose the profile this game should use. Restart the game after saving.</p>
 
     <div class="form-group">
-      <label class="form-label">Choose Profile</label>
+      <label class="form-label">Device profile</label>
       <div class="profile-chips" id="add-profile-chips">
         <div class="center-loader"><div class="loader"></div></div>
       </div>
     </div>
 
     <div class="form-group">
-      <label class="form-label">Manual Package Name</label>
-      <input class="form-input" id="manual-pkg" type="text" placeholder="com.pubg.imobile" autocomplete="off" autocapitalize="none">
+      <label class="form-label" for="manual-pkg">App package name</label>
+      <input class="form-input" id="manual-pkg" type="text" placeholder="Example: com.pubg.imobile" autocomplete="off" autocapitalize="none">
     </div>
 
-    <button class="btn btn-primary btn-full" style="margin-bottom:12px" onclick="addManualGame()">Add by Package Name</button>
+    <button class="btn btn-primary btn-full" style="margin-bottom:12px" onclick="addManualGame()">Add this game</button>
 
     <hr class="divider">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
-      <div class="form-label" style="margin-bottom:0">Or pick from installed apps</div>
+      <div class="form-label" style="margin-bottom:0">Or choose an installed app</div>
       <div style="display:flex;gap:6px">
-        <button type="button" class="btn btn-sm btn-primary" id="app-filter-games" onclick="setAppFilter('games')">Games</button>
-        <button type="button" class="btn btn-sm btn-ghost" id="app-filter-all" onclick="setAppFilter('all')">All Apps</button>
-        <button type="button" class="btn btn-sm btn-ghost" title="Refresh apps" onclick="appsLoaded=false;startLoadApps()">&#x21bb;</button>
+        <button type="button" class="btn btn-sm btn-primary" id="app-filter-games" onclick="setAppFilter('games')">Suggested</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="app-filter-all" onclick="setAppFilter('all')">All apps</button>
+        <button type="button" class="btn btn-sm btn-ghost" title="Refresh apps" aria-label="Refresh apps" onclick="appsLoaded=false;startLoadApps()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M4.8 9A7.5 7.5 0 0 1 17.5 6L20 12"/><path d="M4 17v-5h5"/><path d="M19.2 15A7.5 7.5 0 0 1 6.5 18L4 12"/></svg>
+        </button>
       </div>
     </div>
     <div class="search-wrap">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" stroke="currentColor" stroke-width="2" fill="none"/></svg>
-      <input class="form-input" id="app-search" type="search" placeholder="Search games or packages…" oninput="filterApps(this.value)" autocomplete="off">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 4.2 4.2"/></svg>
+      <input class="form-input" id="app-search" type="search" placeholder="Search by app name or package" oninput="filterApps(this.value)" autocomplete="off">
     </div>
     <div class="app-list" id="app-list">
       <div class="center-loader"><div class="loader"></div>Loading apps…</div>
@@ -272,78 +404,82 @@ select.form-input{appearance:none;-webkit-appearance:none;cursor:pointer;backgro
   </div>
 </div>
 
-<!-- ═══════════ OVERLAY: Add Profile ═══════════════════════ -->
 <div class="overlay" id="overlay-add-profile" onclick="closeOverlay('overlay-add-profile')">
   <div class="sheet" onclick="event.stopPropagation()">
     <div class="sheet-handle"></div>
-    <div class="sheet-title">New Device Profile</div>
+    <div class="sheet-title">Create a profile</div>
+    <p class="sheet-description">Enter the device details you want selected games to read. Leave optional fields blank if you do not know them.</p>
     <div class="form-group">
-      <label class="form-label">Profile Name (e.g. PIXEL_9_PRO)</label>
-      <input class="form-input" id="p-name" type="text" placeholder="MY_PROFILE" autocapitalize="characters">
+      <label class="form-label" for="p-name">Name</label>
+      <input class="form-input" id="p-name" type="text" placeholder="Example: PIXEL_9_PRO" autocapitalize="characters">
+      <p class="form-note">Use capital letters, numbers, and underscores.</p>
     </div>
+    <div class="form-section-label">Device</div>
     <div class="form-grid">
       <div class="form-group">
-        <label class="form-label">Manufacturer</label>
+        <label class="form-label" for="p-mfr">Manufacturer</label>
         <input class="form-input" id="p-mfr" type="text" placeholder="Samsung">
       </div>
       <div class="form-group">
-        <label class="form-label">Brand</label>
+        <label class="form-label" for="p-brand">Brand</label>
         <input class="form-input" id="p-brand" type="text" placeholder="samsung">
       </div>
     </div>
     <div class="form-grid">
       <div class="form-group">
-        <label class="form-label">Model</label>
+        <label class="form-label" for="p-model">Model</label>
         <input class="form-input" id="p-model" type="text" placeholder="SM-S928B">
       </div>
       <div class="form-group">
-        <label class="form-label">Device</label>
+        <label class="form-label" for="p-device">Device code</label>
         <input class="form-input" id="p-device" type="text" placeholder="e3q">
       </div>
     </div>
     <div class="form-group">
-      <label class="form-label">Product</label>
+      <label class="form-label" for="p-product">Product code</label>
       <input class="form-input" id="p-product" type="text" placeholder="e3qxx">
     </div>
     <div class="form-group">
-      <label class="form-label">Fingerprint</label>
-      <input class="form-input" id="p-fp" type="text" placeholder="samsung/e3qxx/e3q:14/UP1A.231005.007/…:user/release-keys">
+      <label class="form-label" for="p-fp">Build fingerprint</label>
+      <input class="form-input" id="p-fp" type="text" placeholder="Full fingerprint from the device build">
     </div>
+    <div class="form-section-label">Chip and graphics</div>
     <div class="form-grid">
       <div class="form-group">
-        <label class="form-label">SOC Model</label>
+        <label class="form-label" for="p-soc">Chip model</label>
         <input class="form-input" id="p-soc" type="text" placeholder="SM8650">
       </div>
       <div class="form-group">
-        <label class="form-label">SOC Manufacturer</label>
+        <label class="form-label" for="p-soc-mfr">Chip maker</label>
         <input class="form-input" id="p-soc-mfr" type="text" placeholder="Qualcomm">
       </div>
     </div>
     <div class="form-grid">
       <div class="form-group">
-        <label class="form-label">GL Vendor</label>
+        <label class="form-label" for="p-gl-vendor">Graphics vendor</label>
         <input class="form-input" id="p-gl-vendor" type="text" placeholder="Qualcomm">
       </div>
       <div class="form-group">
-        <label class="form-label">GL Renderer</label>
+        <label class="form-label" for="p-gl-renderer">Graphics renderer</label>
         <input class="form-input" id="p-gl-renderer" type="text" placeholder="Adreno (TM) 750">
       </div>
     </div>
+    <div class="form-section-label">Android build</div>
     <div class="form-grid">
       <div class="form-group">
-        <label class="form-label">Board</label>
+        <label class="form-label" for="p-board">Board name</label>
         <input class="form-input" id="p-board" type="text" placeholder="pineapple">
       </div>
       <div class="form-group">
-        <label class="form-label">Android Version</label>
+        <label class="form-label" for="p-android">Android release</label>
         <input class="form-input" id="p-android" type="text" placeholder="14">
       </div>
     </div>
     <div class="form-group">
-      <label class="form-label">Security Patch</label>
+      <label class="form-label" for="p-patch">Security update date</label>
       <input class="form-input" id="p-patch" type="text" placeholder="2024-09-05">
     </div>
-    <button class="btn btn-primary btn-full" style="margin-top:4px" onclick="saveProfile()">Save Profile</button>
+    <button class="btn btn-primary btn-full" style="margin-top:4px" onclick="saveProfile()">Save profile</button>
     <button class="btn btn-ghost btn-full" style="margin-top:8px" onclick="closeOverlay('overlay-add-profile')">Cancel</button>
   </div>
 </div>
@@ -354,6 +490,51 @@ select.form-input{appearance:none;-webkit-appearance:none;cursor:pointer;backgro
 const MODDIR = '/data/adb/modules/Game-Unlocker';
 const CONFIG_FILE = MODDIR + '/config.json';
 const IS_KSU = !!(window.ksu && typeof window.ksu.exec === 'function');
+const THEME_MODES = new Set(['system', 'light', 'dark']);
+const systemThemeMedia = typeof window.matchMedia === 'function'
+  ? window.matchMedia('(prefers-color-scheme: dark)')
+  : null;
+
+function applyThemeMode(mode) {
+  if (!THEME_MODES.has(mode)) throw new Error('Unsupported theme mode: ' + mode);
+  const root = document.documentElement;
+  const prefersDark = systemThemeMedia && systemThemeMedia.matches;
+  root.dataset.themeMode = mode;
+  root.dataset.theme = mode === 'dark' || (mode === 'system' && prefersDark) ? 'dark' : 'light';
+  const isDark = root.dataset.theme === 'dark';
+  const toggle = document.getElementById('theme-toggle');
+  toggle.setAttribute('aria-pressed', String(isDark));
+  toggle.title = isDark ? 'Switch to light theme' : 'Switch to dark theme';
+}
+
+function setThemeMode(mode) {
+  applyThemeMode(mode);
+  try {
+    if (mode === 'system') localStorage.removeItem('gu_theme');
+    else localStorage.setItem('gu_theme', mode);
+  } catch (error) {
+    console.warn('Could not save the theme preference.', error);
+    toast('Theme changed, but this browser could not save the preference.', 'error');
+  }
+}
+
+function initializeThemeControl() {
+  document.getElementById('theme-toggle').addEventListener('click', () => {
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    setThemeMode(isDark ? 'light' : 'dark');
+  });
+  if (systemThemeMedia) {
+    const updateSystemTheme = () => {
+      if (document.documentElement.dataset.themeMode === 'system') applyThemeMode('system');
+    };
+    if (typeof systemThemeMedia.addEventListener === 'function') {
+      systemThemeMedia.addEventListener('change', updateSystemTheme);
+    } else if (typeof systemThemeMedia.addListener === 'function') {
+      systemThemeMedia.addListener(updateSystemTheme);
+    }
+  }
+  applyThemeMode(document.documentElement.dataset.themeMode || 'system');
+}
 
 const urlParams = new URLSearchParams(window.location.search);
 const token = urlParams.get('token') || sessionStorage.getItem('gu_token') || '';
@@ -812,7 +993,7 @@ function restoreConfig(event) {
       }
       const res = await callAPI('upload_config', {}, parsed);
       if (res.success) {
-        toast('Config restored! Reboot to apply.', 'success');
+        toast('Settings restored. Restart games to apply changes.', 'success');
         await fetchConfig();
       } else {
         toast(res.error || 'Restore failed', 'error');
@@ -852,16 +1033,19 @@ function renderDashboard() {
 async function loadDeviceInfo() {
   try {
     const d = await callAPI('get_device_info');
-    if (d.success) {
-      document.getElementById('dc-model').textContent = d.brand + ' ' + d.model;
-      document.getElementById('dc-sub').textContent = 'Android ' + d.android;
-      document.getElementById('stat-android').textContent = d.android;
-      if (d.soc) {
-        document.getElementById('dc-soc').style.display = 'inline-flex';
-        document.getElementById('dc-soc-text').textContent = d.soc;
-      }
+    if (!d?.success) throw new Error(d?.error || 'Could not read device details');
+    document.getElementById('dc-model').textContent = [d.brand, d.model].filter(Boolean).join(' ') || 'Unknown device';
+    document.getElementById('dc-sub').textContent = d.android ? 'Android ' + d.android : 'Android version unavailable';
+    document.getElementById('stat-android').textContent = d.android || '—';
+    if (d.soc) {
+      document.getElementById('dc-soc').style.display = 'inline-flex';
+      document.getElementById('dc-soc-text').textContent = d.soc;
     }
-  } catch(e) {}
+  } catch(e) {
+    document.getElementById('dc-model').textContent = 'Device details unavailable';
+    document.getElementById('dc-sub').textContent = "Could not read this phone's details";
+    document.getElementById('stat-android').textContent = '—';
+  }
 }
 
 function renderGames() {
@@ -869,7 +1053,7 @@ function renderGames() {
   const rules = config.routing_rules || [];
   const el = document.getElementById('games-list');
   if (rules.length === 0) {
-    el.innerHTML = `<div class="empty"><p>No games configured yet.<br>Tap "Add Game" to get started.</p></div>`;
+    el.innerHTML = `<div class="empty"><p>No games set up yet. Add a game and choose a profile.</p></div>`;
     return;
   }
   const groups = {};
@@ -892,7 +1076,7 @@ function renderGames() {
               <div class="card-sub">${safePkg}</div>
             </div>
             <button class="btn-icon del" title="Remove" data-pkg="${safePkg}" onclick="removeGame(this.dataset.pkg)">
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+              <svg viewBox="0 0 24 24"><path d="M5 7h14M7 7l1 13h8l1-13M9 7V4h6v3M10 11v5m4-5v5"/></svg>
             </button>
           </div>
         </div>`;
@@ -908,19 +1092,19 @@ function renderCpuSpoof() {
   const withCpu = cpu.with_cpu || [];
   const blacklist = cpu.blacklist || [];
   const renderList = (items, mode, emptyMsg) => {
-    if (items.length === 0) return `<div style="color:var(--muted);font-size:12px;padding:6px 0">${emptyMsg}</div>`;
+    if (items.length === 0) return `<div style="color:var(--muted);font-size:13px;padding:6px 0">${emptyMsg}</div>`;
     return items.map(pkg => `
       <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border)">
         <span style="font-size:13px;word-break:break-all">${escapeHtml(pkg)}</span>
         <button class="btn-icon del" title="Remove" data-pkg="${escapeHtml(pkg)}" data-mode="${mode}" onclick="toggleCpuList(this.dataset.pkg, this.dataset.mode)">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M5 7h14M7 7l1 13h8l1-13M9 7V4h6v3M10 11v5m4-5v5"/></svg>
         </button>
       </div>`).join('');
   };
   el.innerHTML = `
     <div class="card">
-      <div class="card-name" style="margin-bottom:6px">/proc/cpuinfo Spoof Apps</div>
-      <div class="card-sub" style="margin-bottom:10px">Apps receiving virtual SM8650 cpuinfo via per-process hook</div>
+      <div class="card-name" style="margin-bottom:6px">Change the CPU hardware label</div>
+      <div class="card-sub" style="margin-bottom:10px">Only the Hardware line changes. CPU cores and features stay the same.</div>
       <div style="display:flex;gap:8px;margin-bottom:8px">
         <input class="form-input" id="cpu-with-input" type="text" placeholder="com.example.game" style="padding:8px 10px;font-size:13px">
         <button class="btn btn-primary btn-sm" onclick="addCpuListPkg('with_cpu')">Add</button>
@@ -928,8 +1112,8 @@ function renderCpuSpoof() {
       ${renderList(withCpu, 'with_cpu', 'No CPU-spoofed apps')}
     </div>
     <div class="card">
-      <div class="card-name" style="margin-bottom:6px">Blacklisted Apps</div>
-      <div class="card-sub" style="margin-bottom:10px">Apps always skipped by GameUnlocker (banking, etc.)</div>
+      <div class="card-name" style="margin-bottom:6px">Excluded apps</div>
+      <div class="card-sub" style="margin-bottom:10px">These apps are left out of the CPU hardware label change.</div>
       <div style="display:flex;gap:8px;margin-bottom:8px">
         <input class="form-input" id="cpu-blacklist-input" type="text" placeholder="com.bank.app" style="padding:8px 10px;font-size:13px">
         <button class="btn btn-primary btn-sm" onclick="addCpuListPkg('blacklist')">Add</button>
@@ -941,7 +1125,7 @@ function renderCpuSpoof() {
 async function addCpuListPkg(mode) {
   const inputId = mode === 'with_cpu' ? 'cpu-with-input' : 'cpu-blacklist-input';
   const pkg = document.getElementById(inputId)?.value.trim() || '';
-  if (!PKG_RE.test(pkg)) { toast('Enter a valid package name', 'error'); return; }
+  if (!PKG_RE.test(pkg)) { toast('Enter an app package name like com.example.game.', 'error'); return; }
   const existing = config?.cpu_spoof?.[mode] || [];
   if (existing.includes(pkg)) { toast('Already in list', ''); return; }
   await toggleCpuList(pkg, mode);
@@ -951,7 +1135,7 @@ async function toggleCpuList(pkg, mode) {
   try {
     const d = await callAPI('toggle_cpu_list', { pkg, mode });
     if (d.success) {
-      toast('Updated! Reboot or restart app to apply.', 'success');
+      toast('Updated. Restart the app to apply the change.', 'success');
       await fetchConfig();
     } else {
       toast(d.error || 'Failed to update', 'error');
@@ -1066,7 +1250,7 @@ function renderProfiles() {
   const el = document.getElementById('profiles-list');
   const profiles = Object.entries(config.profiles);
   if (profiles.length === 0) {
-    el.innerHTML = `<div class="empty"><p>No profiles yet.</p></div>`;
+    el.innerHTML = `<div class="empty"><p>No profiles yet. Create one or get shared profiles.</p></div>`;
     return;
   }
   let html = '';
@@ -1076,7 +1260,7 @@ function renderProfiles() {
     const safeName = escapeHtml(name);
     const mono = escapeHtml((p.MODEL || name).slice(0, 2).toUpperCase());
     html += `
-      <div class="card">
+      <div class="card profile-card">
         <div class="card-row">
           <div class="card-icon">${mono}</div>
           <div class="card-info">
@@ -1084,7 +1268,7 @@ function renderProfiles() {
             <div class="card-sub">${safeName} · ${escapeHtml(p.SOC_MODEL || 'Unknown SoC')} · ${gameCount} game${gameCount !== 1 ? 's' : ''}</div>
           </div>
           <button class="btn-icon del" title="Delete profile" data-profile="${safeName}" onclick="deleteProfile(this.dataset.profile)">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M5 7h14M7 7l1 13h8l1-13M9 7V4h6v3M10 11v5m4-5v5"/></svg>
           </button>
         </div>
         <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px">
@@ -1220,8 +1404,8 @@ function selectApp(pkg, itemEl) {
 
 async function addManualGame() {
   const pkg = document.getElementById('manual-pkg').value.trim();
-  if (!PKG_RE.test(pkg)) { toast('Enter a valid package name', 'error'); return; }
-  if (!selectedProfile) { toast('Select a device profile first', 'error'); return; }
+  if (!PKG_RE.test(pkg)) { toast('Enter an app package name like com.example.game.', 'error'); return; }
+  if (!selectedProfile) { toast('Choose a device profile first.', 'error'); return; }
   await doAddGame(pkg, selectedProfile);
 }
 
@@ -1229,7 +1413,7 @@ async function doAddGame(pkg, profile) {
   try {
     const d = await callAPI('add_game', { pkg, profile });
     if (d.success) {
-      toast('Game added! Reboot or restart game to apply.', 'success');
+      toast('Game added. Restart it to apply the change.', 'success');
       closeOverlay('overlay-add-game');
       await fetchConfig();
     } else {
@@ -1245,7 +1429,7 @@ async function removeGame(pkg) {
   try {
     const d = await callAPI('remove_game', { pkg });
     if (d.success) {
-      toast('Removed. Reboot or restart game to apply.', 'success');
+      toast('Game removed. Restart it to apply the change.', 'success');
       await fetchConfig();
     } else {
       toast(d.error || 'Failed', 'error');
@@ -1266,7 +1450,7 @@ async function updateCloudProfiles() {
   try {
     const res = await callAPI('update_cloud_profiles');
     if (res.success) {
-      toast('Profiles updated from cloud!', 'success');
+      toast('Shared profiles are up to date.', 'success');
       fetchConfig();
     } else {
       toast(res.error || 'Failed to update', 'error');
@@ -1278,7 +1462,7 @@ async function updateCloudProfiles() {
 
 async function saveProfile() {
   const name = document.getElementById('p-name').value.trim().toUpperCase().replace(/\s+/g,'_');
-  if (!PROFILE_RE.test(name)) { toast('Profile name must be uppercase letters, digits, underscores', 'error'); return; }
+  if (!PROFILE_RE.test(name)) { toast('Use capital letters, numbers, and underscores for the profile name.', 'error'); return; }
   const data = {
     name,
     MANUFACTURER: document.getElementById('p-mfr').value.trim(),
@@ -1296,12 +1480,12 @@ async function saveProfile() {
     SECURITY_PATCH: document.getElementById('p-patch').value.trim(),
   };
   if (!data.MANUFACTURER || !data.MODEL || !data.FINGERPRINT) {
-    toast('Manufacturer, Model and Fingerprint are required', 'error'); return;
+    toast('Add a manufacturer, model, and build fingerprint.', 'error'); return;
   }
   try {
     const d = await callAPI('add_profile', {}, data);
     if (d.success) {
-      toast('Profile saved!', 'success');
+      toast('Profile saved.', 'success');
       closeOverlay('overlay-add-profile');
       await fetchConfig();
     } else {
@@ -1384,10 +1568,10 @@ async function loadLogs() {
       const badge = document.getElementById('daemon-status-badge');
       if (badge) {
         if (logData.daemon_pid) {
-          badge.textContent = 'Daemon: PID ' + logData.daemon_pid;
+          badge.textContent = 'Controller running - PID ' + logData.daemon_pid;
           badge.className = 'badge badge-green';
         } else {
-          badge.textContent = 'Daemon: Offline';
+          badge.textContent = 'Controller not running';
           badge.className = 'badge badge-muted';
         }
       }
@@ -1458,6 +1642,7 @@ function toast(msg, type='') {
   toastTimer = setTimeout(() => { el.className = ''; }, 2800);
 }
 
+initializeThemeControl();
 fetchConfig();
 loadDeviceInfo();
 </script>

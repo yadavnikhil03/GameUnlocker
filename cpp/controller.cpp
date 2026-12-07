@@ -455,6 +455,27 @@ static bool restorePersistedBaseline() {
     return true;
 }
 
+static int daemonSocketAddress(struct sockaddr_un& addr) {
+    addr = {};
+    addr.sun_family = AF_UNIX;
+    addr.sun_path[0] = '\0';
+    strncpy(addr.sun_path + 1, &SOCKET_NAME[1], sizeof(addr.sun_path) - 2);
+    return static_cast<int>(
+        offsetof(struct sockaddr_un, sun_path) + strlen(&SOCKET_NAME[1]) + 1
+    );
+}
+
+static bool daemonIsRunning() {
+    int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (fd < 0) return false;
+
+    struct sockaddr_un addr{};
+    int addr_len = daemonSocketAddress(addr);
+    bool running = connect(fd, reinterpret_cast<sockaddr*>(&addr), addr_len) == 0;
+    close(fd);
+    return running;
+}
+
 static void applyPerfModeLocked() {
     if (g_perf_active) return;
     if (!restorePersistedBaseline()) {
@@ -709,6 +730,9 @@ int main(int argc, char** argv) {
     if (argc == 2 && strcmp(argv[1], "--restore") == 0) {
         return restorePersistedBaseline() ? 0 : 1;
     }
+    if (argc == 2 && strcmp(argv[1], "--status") == 0) {
+        return daemonIsRunning() ? 0 : 1;
+    }
 
     struct sigaction stop_action{};
     stop_action.sa_handler = handleStopSignal;
@@ -727,12 +751,7 @@ int main(int argc, char** argv) {
         return 1;
     }
     struct sockaddr_un addr{};
-    addr.sun_family = AF_UNIX;
-    addr.sun_path[0] = '\0';  
-    strncpy(addr.sun_path + 1, &SOCKET_NAME[1], sizeof(addr.sun_path) - 2);
-    const int addr_len = static_cast<int>(
-        offsetof(struct sockaddr_un, sun_path) + strlen(&SOCKET_NAME[1]) + 1
-    );
+    const int addr_len = daemonSocketAddress(addr);
 
     int opt = 1;
     setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
