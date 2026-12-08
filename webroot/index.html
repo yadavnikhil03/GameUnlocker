@@ -22,19 +22,18 @@
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
   color-scheme:light;
-  --bg:#f4f6f8;--surface:#fff;--surface2:#eef1f5;--border:#dfe3e8;
-  --text:#1b1d21;--muted:#5e626a;--accent:#315f9b;--accent-strong:#234b80;
-  --accent-soft:#e1ebf8;--green:#216c45;--green-soft:#e5f3e9;
+  --bg:#f4f5ef;--surface:#fff;--surface2:#ecefe8;--border:#dce1d7;
+  --text:#20251e;--muted:#626b5f;--accent:#3f642f;--accent-strong:#304d24;
+  --accent-soft:#e8efdf;--green:#28653a;--green-soft:#e3f0e2;
   --red:#b3261e;--red-soft:#f9dedc;--yellow:#805500;
-  --radius:16px;--radius-sm:10px;
+  --radius:13px;--radius-sm:8px;
 }
 body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.55;font-optical-sizing:auto;font-kerning:normal;-webkit-font-smoothing:antialiased;padding:env(safe-area-inset-top,var(--window-inset-top,0px)) 0 calc(32px + env(safe-area-inset-bottom,var(--window-inset-bottom,0px)));min-height:100vh}
-.container{max-width:1080px;margin:0 auto;padding:0 28px}
-.header{min-height:78px;padding:14px 0;display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--border)}
+.container{max-width:920px;margin:0 auto;padding:0 28px}
+.header{min-height:76px;padding:14px 0;display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--border)}
 .brand-lockup{display:flex;align-items:center;gap:11px;min-width:0}
-.brand-mark{width:42px;height:42px;display:grid;place-items:center;flex:0 0 auto;border:1px solid transparent;border-radius:12px;background:var(--accent);color:#fff}
-.brand-mark svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.header-text h1{font-size:19px;font-weight:650;letter-spacing:-.035em;line-height:1.25}
+.brand-mark{width:42px;height:42px;display:grid;place-items:center;flex:0 0 auto;border-radius:10px;background:var(--text);color:var(--bg);font-size:14px;font-weight:800;letter-spacing:-.08em}
+.header-text h1{font-size:19px;font-weight:700;letter-spacing:-.04em;line-height:1.25}
 .header-text p{font-size:12.5px;line-height:1.4;color:var(--muted);margin-top:2px;letter-spacing:.005em}
 .theme-toggle{position:relative;display:grid;place-items:center;width:44px;height:44px;flex:0 0 auto;border:1px solid var(--border);border-radius:50%;background:var(--surface);color:var(--muted);cursor:pointer;transition:background .18s,color .18s,border-color .18s,transform .18s}
 .theme-toggle:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
@@ -57,7 +56,7 @@ body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,
 .page-top{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:8px 0 22px}
 .page-heading{margin:8px 0 22px}
 .page-top .page-heading{margin:0}
-.page-heading h2{font-size:clamp(25px,3vw,29px);line-height:1.2;font-weight:650;letter-spacing:-.035em}
+.page-heading h2{font-size:clamp(26px,3vw,31px);line-height:1.18;font-weight:700;letter-spacing:-.045em}
 .page-heading p{max-width:650px;color:var(--muted);font-size:14px;line-height:1.6;margin-top:7px}
 .form-note{font-size:13px;color:var(--muted);margin:-1px 0 16px}
 .form-section-label{font-size:12px;font-weight:650;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin:20px 0 12px}
@@ -73,9 +72,10 @@ body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,
 .card-sub{font-size:13px;line-height:1.5;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card-info>.card-name,.card-info>.card-sub{display:block}
 .card-actions{display:flex;gap:6px;flex-shrink:0}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:background .18s,color .18s,border-color .18s;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:9px;font:inherit;font-size:14px;font-weight:650;cursor:pointer;border:1px solid transparent;transition:background .18s,color .18s,border-color .18s;white-space:nowrap}
 .btn-primary{background:var(--accent);color:#fff}
 .btn-primary:hover{background:var(--accent-strong)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
 .btn-danger{background:transparent;color:var(--red);border-color:#e8bbb8}
 .btn-danger:hover{background:var(--red-soft)}
 .btn-ghost{background:var(--surface);color:var(--text);border-color:var(--border)}
@@ -92,7 +92,7 @@ body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,
 .stat:last-child{border-right:0}
 .stat-val{font-size:24px;line-height:1.15;font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--text)}
 .stat-label{font-size:12.5px;line-height:1.4;color:var(--muted);margin-top:5px}
-.device-card{display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 18px;margin-bottom:10px}
+.device-card{display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:var(--radius);padding:16px 18px;margin-bottom:10px}
 .dc-device-icon{width:46px;height:46px;border-radius:16px;background:var(--surface2);color:var(--accent);display:grid;place-items:center;flex:0 0 auto}
 .dc-device-icon svg{width:23px;height:23px}
 .device-card .dc-overline{font-size:12px;color:var(--muted);font-weight:550}
@@ -101,7 +101,7 @@ body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,
 .device-card .dc-soc{display:inline-flex;align-items:center;gap:7px;background:var(--surface2);color:var(--text);border-radius:999px;padding:7px 11px;font-size:12px;margin-left:auto;font-weight:550;white-space:nowrap}
 .action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .action-card{width:100%;min-height:80px;display:flex;align-items:center;gap:14px;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;cursor:pointer;color:inherit;font:inherit;transition:border-color .18s,background .18s}
-.action-card:hover{border-color:#cad5e3;background:#f8fafc}
+.action-card:hover{border-color:#c8d1c0;background:#f9faf7}
 .action-card .card-icon{width:40px;height:40px;border-radius:10px}
 .action-card .card-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .action-card .card-sub{white-space:normal}
@@ -112,27 +112,56 @@ body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,
 .badge-muted{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
 .form-group{margin-bottom:16px}
 .form-label{font-size:13px;font-weight:550;color:var(--text);display:block;margin-bottom:7px}
-.form-input{width:100%;min-height:48px;background:var(--surface);border:1px solid #c9c4ce;color:var(--text);font-size:15px;padding:11px 14px;border-radius:10px;outline:none;font-family:inherit;transition:border-color .18s,box-shadow .18s}
+.form-input{width:100%;min-height:48px;background:var(--surface);border:1px solid var(--border);color:var(--text);font-size:15px;padding:11px 14px;border-radius:9px;outline:none;font-family:inherit;transition:border-color .18s,box-shadow .18s}
 .form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(49,95,155,.14)}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 select.form-input{appearance:none;-webkit-appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23625e68' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
 .search-wrap{position:relative;margin-bottom:12px}
 .search-wrap svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--muted);pointer-events:none}
 .search-wrap .form-input{padding-left:42px}
-.app-list{border:1px solid var(--border);border-radius:12px;background:var(--surface);max-height:360px;overflow-y:auto}
+.app-picker-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 12px}
+.app-picker-heading .section-title{margin:0}
+.app-picker-summary{font-size:12px;color:var(--muted);margin-top:3px}
+.app-picker-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.app-filter{min-height:36px;padding:6px 11px;font-size:12px}
+.app-filter-count{font-variant-numeric:tabular-nums;opacity:.78}
+.app-refresh{width:36px;height:36px;min-height:36px;padding:0}
+.app-list{border:1px solid var(--border);border-radius:12px;background:var(--surface);max-height:360px;overflow-y:auto;overscroll-behavior:contain}
 .app-list::-webkit-scrollbar{width:5px}
 .app-list::-webkit-scrollbar-thumb{background:#c9c4ce;border-radius:5px}
-.app-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s}
+.app-item{width:100%;display:flex;align-items:center;gap:12px;padding:11px 14px;border:0;border-bottom:1px solid var(--border);background:var(--surface);color:var(--text);text-align:left;font:inherit;cursor:pointer;transition:background .15s}
 .app-item:last-child{border-bottom:none}
 .app-item:hover,.app-item.selected{background:var(--accent-soft)}
 .app-item.selected .app-pkg{color:var(--accent)}
 .app-item-icon{width:40px;height:40px;border-radius:10px;background:var(--surface2);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--accent);flex-shrink:0;overflow:hidden}
-.app-item-info{flex:1;min-width:0}
+.app-item-info{display:grid;flex:1;min-width:0;gap:3px}
 .app-item-name{font-size:14px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.app-pkg{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.app-pkg{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
 .profile-chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:550;cursor:pointer;transition:background .15s,border-color .15s,color .15s;user-select:none}
 .profile-chip:hover,.profile-chip.selected{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .profile-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.game-step-heading{display:flex;align-items:flex-start;gap:12px}
+.game-step-copy{flex:1;min-width:0}
+.game-step-back,.sheet-close{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-height:38px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.game-step-back{gap:7px;padding:0 11px;font-size:12px;font-weight:600}
+.sheet-close{width:38px;padding:0;color:var(--muted)}
+.game-step-back:hover,.sheet-close:hover{background:var(--surface2)}
+.game-step-back[hidden],#game-details-step[hidden],#game-apps-step[hidden],#game-submit-footer[hidden]{display:none!important}
+.app-selection-card{width:100%;display:flex;align-items:center;gap:12px;min-height:72px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);text-align:left;font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.app-selection-card:hover{border-color:var(--accent);background:var(--surface2)}
+.app-selection-card .app-item-icon{width:42px;height:42px}
+.app-selection-copy{display:grid;flex:1;min-width:0;gap:3px}
+.app-selection-copy small{color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.08em}
+.app-selection-copy strong,.app-selection-copy code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app-selection-copy strong{font-size:14px}
+.app-selection-copy code{color:var(--muted);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px}
+.app-selection-action{display:inline-flex;align-items:center;gap:5px;color:var(--accent);font-size:12px;font-weight:650;white-space:nowrap}
+.app-filter[aria-pressed="true"]{border-color:var(--accent)}
+.profile-choice{margin-bottom:0}
+.manual-package{margin:12px 0 0}
+.manual-package summary{width:fit-content;padding:6px 0;color:var(--muted);font-size:12px;cursor:pointer}
+.manual-package .form-group{margin:8px 0 0}
+.manual-package[open]{padding-bottom:2px}
 #toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%) translateY(100px);max-width:calc(100vw - 32px);background:#302d35;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:500;opacity:0;transition:all .25s;z-index:999;box-shadow:0 5px 18px rgba(20,15,30,.18)}
 #toast.show{transform:translateX(-50%) translateY(0);opacity:1}
 #toast.success{background:#1d5e3b}
@@ -162,17 +191,18 @@ select.form-input{appearance:none;-webkit-appearance:none;cursor:pointer;backgro
 .log-sources{display:flex;gap:6px;margin-top:8px}
 button:focus-visible,.tab:focus-visible,.profile-chip:focus-visible{outline:3px solid rgba(49,95,155,.34);outline-offset:2px}
 :root[data-theme="dark"]{
-  color-scheme:dark;--bg:#111317;--surface:#1b1e23;--surface2:#24282e;--border:#33383f;
-  --text:#e5e7eb;--muted:#a9afb8;--accent:#a8c7fa;--accent-strong:#c5d8ff;
-  --accent-soft:#26364b;--green:#a8d5b5;--green-soft:#203a2b;--red:#ffb4ab;
+  color-scheme:dark;--bg:#121512;--surface:#1c211d;--surface2:#262d27;--border:#343c35;
+  --text:#edf1e9;--muted:#aab4a7;--accent:#c6eb78;--accent-strong:#d8f99a;
+  --accent-soft:#303d27;--green:#a8d5a5;--green-soft:#203a25;--red:#ffb4ab;
   --red-soft:#4a2928;--yellow:#f1c979
 }
-:root[data-theme="dark"] .brand-mark{background:#263b5d;color:#d6e2ff}
+:root[data-theme="dark"] .brand-mark{background:var(--accent);color:#17200f}
+:root[data-theme="dark"] .btn-primary{color:#17200f}
 :root[data-theme="dark"] .card:hover{border-color:#4b5563}
-:root[data-theme="dark"] .action-card:hover{background:#20252b;border-color:#46515e}
+:root[data-theme="dark"] .action-card:hover{background:#222923;border-color:#56624f}
 :root[data-theme="dark"] .badge-green{border-color:#345540}
-:root[data-theme="dark"] .badge-accent{border-color:#54466e}
-:root[data-theme="dark"] .form-input{border-color:#514b56}
+:root[data-theme="dark"] .badge-accent{border-color:#566443}
+:root[data-theme="dark"] .form-input{border-color:#414a40}
 :root[data-theme="dark"] .app-list::-webkit-scrollbar-thumb{background:#625b68}
 :root[data-theme="dark"] .sheet-handle{background:#5b5560}
 @media(min-width:700px){
@@ -208,6 +238,9 @@ button:focus-visible,.tab:focus-visible,.profile-chip:focus-visible{outline:3px 
   .log-header .badge{max-width:100%;white-space:normal;overflow-wrap:anywhere}
   .log-toolbar{gap:6px}
   .log-toolbar .form-input{flex-basis:100%}
+  .app-picker-heading{align-items:flex-start;flex-direction:column}
+  .app-picker-actions{width:100%}
+  .app-filter{flex:1}
 }
 @media(max-width:380px){
   .device-card{display:grid;grid-template-columns:40px minmax(0,1fr)}
@@ -223,99 +256,345 @@ button:focus-visible,.tab:focus-visible,.profile-chip:focus-visible{outline:3px 
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+.app-shell{min-height:100vh;display:grid;grid-template-columns:244px minmax(0,1fr)}
+.sidebar{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:28px 16px 18px;background:#151b16;color:#f0f3e9;border-right:1px solid #293229}
+.brand-lockup{display:flex;align-items:center;gap:12px;padding:0 10px;color:inherit;text-decoration:none}
+.brand-symbol{width:34px;height:34px;display:grid;place-items:center;flex:0 0 auto;border-radius:8px;background:#c6eb78;color:#162012;font-size:17px;font-weight:850;letter-spacing:-.08em}
+.brand-copy{display:grid;gap:2px}
+.brand-copy strong{font-size:15px;line-height:1.15;letter-spacing:-.04em}
+.brand-copy strong span{color:#c6eb78}
+.brand-copy small{color:#8f9a8b;font-size:9px;font-weight:700;letter-spacing:.14em}
+.primary-nav{display:grid;gap:5px;margin-top:48px}
+.nav-caption{padding:0 12px 8px;color:#859184;font-size:9px;font-weight:750;letter-spacing:.15em}
+.nav-caption-secondary{margin-top:24px}
+.nav-item{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:#aab4a8;text-align:left;font:inherit;font-size:13px;font-weight:560;cursor:pointer;transition:background .16s,color .16s}
+.nav-item svg{width:18px;height:18px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nav-item:hover{background:#202920;color:#f0f3e9}
+.nav-item.active{background:#263326;color:#d0f18a}
+.nav-item.active::before{position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:#c6eb78;content:""}
+.nav-count{margin-left:auto;color:#a3b19c;font-size:11px;font-variant-numeric:tabular-nums}
+.sidebar-footer{display:flex;align-items:center;gap:10px;margin-top:auto;padding:16px 8px 4px;border-top:1px solid #2b342b}
+.footer-mark{display:grid;place-items:center;width:30px;height:30px;border:1px solid #40513b;border-radius:7px;color:#c6eb78;font-size:10px;font-weight:750}
+.sidebar-footer span:last-child{display:grid;gap:2px}
+.sidebar-footer strong{font-size:11px;font-weight:650}
+.sidebar-footer small{color:#8f9a8b;font-size:10px}
+.workspace{min-width:0;background:var(--bg)}
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;min-height:74px;padding:0 42px;border-bottom:1px solid var(--border);background:var(--surface)}
+.topbar-title{display:grid;gap:2px}
+.topbar-overline{color:var(--muted);font-size:9px;font-weight:750;letter-spacing:.16em}
+.topbar-title h1{font-size:16px;font-weight:670;letter-spacing:-.02em}
+.container{width:100%;max-width:1220px;margin:0 auto;padding:38px 42px 58px}
+.tabs{display:none}
+.section{padding-bottom:30px}
+.page-top{align-items:flex-end;margin:0 0 28px}
+.page-heading h2{max-width:700px;font-size:clamp(30px,3.8vw,42px);line-height:1.08;letter-spacing:-.055em}
+.page-heading p{max-width:600px;margin-top:11px;font-size:14px}
+.eyebrow{margin-bottom:10px;color:var(--accent);font-size:10px;font-weight:750;letter-spacing:.15em}
+.page-top .btn{min-height:46px;padding:11px 17px;border-radius:8px}
+.btn-primary{background:var(--accent);color:#fff}
+:root[data-theme="dark"] .btn-primary{color:#182012}
+.btn-primary:hover{background:var(--accent-strong)}
+.btn-ghost{border-radius:8px}
+.theme-toggle{width:40px;height:40px;border-radius:9px}
+.overview-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(240px,.85fr);gap:16px}
+.device-card{display:flex;align-items:stretch;flex-direction:column;justify-content:flex-start;min-height:156px;margin:0;padding:20px 22px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.device-card-head{display:flex;align-items:center;justify-content:space-between}
+.device-card-head .eyebrow{margin:0}
+.device-live{color:var(--muted);font-size:9px;font-weight:750;letter-spacing:.12em}
+.device-card-main{display:flex;align-items:center;gap:15px;margin:16px 0 0}
+.dc-device-icon{width:48px;height:48px;border-radius:11px;background:var(--accent-soft);color:var(--accent)}
+.dc-model{font-size:20px;font-weight:700;letter-spacing:-.035em}
+.dc-sub{font-size:13px}
+.device-card-foot{display:flex;align-items:center;gap:8px;padding-top:12px;border-top:1px solid var(--border);color:var(--muted);font-size:12px}
+.stats{display:grid;grid-template-columns:1fr;margin:0;border:1px solid var(--border);border-radius:12px;background:var(--surface);overflow:hidden}
+.stat{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-right:0;border-bottom:1px solid var(--border)}
+.stat:last-child{border-bottom:0}
+.stat-val{font-size:21px}
+.stat-label{margin:0;text-align:right;font-size:12px}
+.overview-panel{margin-top:24px;padding:21px 22px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.section-heading-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+.section-heading-row h3{font-size:16px;font-weight:700;letter-spacing:-.025em}
+.section-heading-row p{margin-top:3px;color:var(--muted);font-size:12px}
+.text-button{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--accent);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.text-button:hover{color:var(--text)}
+.assignment-list{display:grid}
+.assignment-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,.45fr);align-items:center;gap:14px;min-height:62px;padding:10px 0;border-top:1px solid var(--border)}
+.assignment-game{display:flex;align-items:center;gap:11px;min-width:0}
+.assignment-game .card-icon{width:36px;height:36px;border-radius:8px}
+.assignment-game-copy{display:grid;min-width:0}
+.assignment-game-copy strong{overflow:hidden;color:var(--text);font-size:13px;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
+.assignment-game-copy small{overflow:hidden;color:var(--muted);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.assignment-profile{justify-self:end;max-width:100%;overflow:hidden;color:var(--muted);font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.assignment-profile strong{color:var(--text);font-weight:600}
+.dashboard-empty{display:flex;align-items:center;gap:15px;padding:18px 0 3px;border-top:1px solid var(--border)}
+.empty-mark{display:grid;place-items:center;width:38px;height:38px;flex:0 0 auto;border-radius:9px;background:var(--accent-soft);color:var(--accent);font-size:20px;font-weight:700}
+.dashboard-empty-copy{flex:1}
+.dashboard-empty-copy strong{font-size:13px}
+.dashboard-empty-copy p{margin-top:2px;color:var(--muted);font-size:12px}
+.dashboard-empty .btn{min-height:36px;padding:7px 12px;font-size:12px}
+.backup-panel{margin-top:18px}
+.backup-panel .section-heading-row{margin-bottom:12px}
+.action-grid{gap:10px}
+.action-card{min-height:68px;border-radius:9px;padding:11px}
+.action-card .card-icon{width:34px;height:34px;border-radius:8px}
+.card-name{font-size:13px}
+.card-sub{font-size:11px}
+.action-chevron{width:15px}
+.section-title{margin:22px 0 10px}
+.card{border-radius:10px;padding:15px}
+.empty{border-style:dashed;border-radius:10px;background:transparent}
+.btn-icon{border-radius:8px}
+.form-input{border-radius:8px}
+.form-input:focus{box-shadow:0 0 0 3px rgba(63,100,47,.18)}
+.badge{border-radius:6px}
+.log-box{background:#111713;border-color:#29332b;border-radius:9px;color:#dbe5d6}
+.log-line.accent{color:#c6eb78}
+.log-line.ok{color:#a8d5a5}
+.log-line.warn{color:#e6c77e}
+.overlay{background:rgba(9,13,10,.68)}
+.sheet{max-width:700px;border-radius:14px;background:var(--surface);box-shadow:0 24px 80px rgba(0,0,0,.24)}
+.sheet-title{font-size:24px;font-weight:700;letter-spacing:-.04em}
+.sheet-handle{display:none}
+.sheet-heading{margin-bottom:20px}
+.sheet-heading .eyebrow{margin-bottom:6px}
+.sheet-description{margin:6px 0 0}
+.sheet-footer{position:sticky;bottom:-20px;display:grid;gap:8px;margin:18px -22px -20px;padding:14px 22px 18px;border-top:1px solid var(--border);background:var(--surface)}
+.sheet-footer p{color:var(--muted);font-size:11px;text-align:center}
+.app-list{max-height:300px;border-radius:10px}
+.app-picker-heading{margin-top:0}
+.app-picker-heading .section-title{font-size:13px}
+.app-picker-summary{font-size:11px}
+.profile-choice{padding-top:13px;border-top:1px solid var(--border)}
+.profile-choice .form-label{margin-bottom:10px}
+.profile-chips{margin-top:0}
+.profile-chip{min-height:38px;border-radius:7px;color:var(--text);font:inherit;font-size:12px}
+.profile-chip.selected{background:var(--accent);border-color:var(--accent);color:#fff}
+:root[data-theme="dark"] .profile-chip.selected{color:#17200f}
+.games-toolbar{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:4px 0 16px}
+.games-toolbar h3{font-size:15px;font-weight:700;letter-spacing:-.02em}
+.games-toolbar h3 span{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:4px;padding:0 6px;border-radius:6px;background:var(--accent-soft);color:var(--accent);font-size:11px;font-variant-numeric:tabular-nums}
+.games-toolbar p{margin-top:3px;color:var(--muted);font-size:11px}
+.games-search{width:min(280px,44%);margin:0}
+.games-search .form-input{min-height:40px;font-size:13px}
+.game-group[hidden],.game-card[hidden]{display:none}
+.game-group .section-title{margin:20px 0 8px;color:var(--muted);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.game-card{margin-bottom:8px}
+.game-empty{padding:28px 18px}
+.game-empty .empty-mark{margin:0 auto 12px}
+.game-empty h3{margin-bottom:4px;color:var(--text);font-size:15px}
+.game-empty p{margin-bottom:14px}
+.profile-empty{padding:14px}
+.profile-empty .text-button{margin-top:7px}
+.assignment-more{margin-top:12px}
+.profile-card{padding:16px}
+.log-header{padding:12px 14px;border:1px solid var(--border);border-radius:9px;background:var(--surface)}
+.log-toolbar .btn{min-height:40px}
+.app-item{padding:9px 12px;border-left:3px solid transparent}
+.app-item:hover{background:var(--surface2)}
+.app-item.selected{border-left-color:var(--accent);background:var(--accent-soft)}
+.app-item-icon{border-radius:8px}
+:root[data-theme="dark"] .form-input:focus{box-shadow:0 0 0 3px rgba(198,235,120,.18)}
+:root[data-theme="dark"] .log-box{background:#0d120e}
+.divider{margin:18px 0}
+button:focus-visible,.tab:focus-visible,.profile-chip:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+:root[data-theme="dark"] .sidebar{background:#0d120e}
+:root[data-theme="dark"] .topbar{background:#151b16}
+:root[data-theme="dark"] .brand-symbol{background:#c6eb78;color:#162012}
+:root[data-theme="dark"] .device-live{color:#a2b09a}
+:root[data-theme="dark"] .action-card:hover{background:#222923;border-color:#56624f}
+@media(max-width:900px){
+  .app-shell{grid-template-columns:210px minmax(0,1fr)}
+  .topbar{padding:0 26px}
+  .container{padding:32px 26px 48px}
+  .overview-grid{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stat{display:block;padding:13px 14px;border-right:1px solid var(--border);border-bottom:0}
+  .stat:last-child{border-right:0}
+  .stat-label{margin-top:4px;text-align:left}
+}
+@media(max-width:700px){
+  body{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+  .app-shell{display:block}
+  .sidebar{position:fixed;top:auto;right:0;bottom:0;left:0;z-index:100;height:auto;padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px));border-top:1px solid #293229;border-right:0}
+  .brand-lockup,.nav-caption,.sidebar-footer{display:none}
+  .primary-nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0}
+  .nav-item{flex-direction:column;justify-content:center;gap:3px;min-height:56px;padding:5px 3px;border-radius:7px;font-size:10px}
+  .nav-item svg{width:19px;height:19px}
+  .nav-item.active::before{top:auto;right:26%;bottom:0;left:26%;width:auto;height:2px;border-radius:3px 3px 0 0}
+  .nav-count{display:none}
+  .topbar{min-height:61px;padding:0 18px}
+  .topbar-overline{font-size:8px}
+  .container{padding:26px 18px 34px}
+  .section{padding-bottom:20px}
+  .page-top{align-items:flex-start;gap:16px;margin-bottom:20px}
+  .page-heading h2{font-size:32px}
+  .page-heading p{font-size:13px}
+  .page-top .btn{width:auto;min-height:42px}
+  .games-toolbar{align-items:flex-start;flex-direction:column;gap:10px}
+  .games-search{width:100%}
+  .overview-grid{gap:10px}
+  .device-card{min-height:150px;padding:17px}
+  .stats{gap:0}
+  .stat{padding:11px 9px}
+  .stat-val{font-size:19px}
+  .stat-label{font-size:10px;line-height:1.3}
+  .overview-panel{margin-top:15px;padding:16px}
+  .section-heading-row{align-items:flex-start}
+  .assignment-row{grid-template-columns:minmax(0,1fr) minmax(95px,.55fr);gap:8px}
+  .assignment-profile{font-size:10px}
+  .dashboard-empty{align-items:flex-start;flex-wrap:wrap}
+  .dashboard-empty-copy{min-width:calc(100% - 55px)}
+  .dashboard-empty .btn{margin-left:53px}
+  .action-grid{grid-template-columns:1fr}
+  .action-card{min-height:64px}
+  .overlay{align-items:flex-end;padding:0}
+  .sheet{max-height:calc(94vh - env(safe-area-inset-top,0px));max-height:calc(94dvh - env(safe-area-inset-top,0px));padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0}
+  .app-list{max-height: min(42vh,360px);max-height:min(42dvh,360px)}
+  .app-picker-heading{align-items:flex-start;flex-direction:column;gap:10px}
+  .app-picker-actions{width:100%}
+  .app-filter{flex:1}
+  .game-step-back{min-height:36px;padding:0 9px}
+  .sheet-close{width:36px;min-height:36px}
+  .app-selection-card{min-height:68px}
+  .sheet-footer{bottom:calc(-20px - env(safe-area-inset-bottom,0px));margin-right:-18px;margin-left:-18px;padding-right:18px;padding-left:18px}
+  .sheet-handle{display:block}
+  .log-header{align-items:flex-start;flex-direction:column}
+  .log-toolbar{gap:6px}
+  .log-toolbar .form-input{flex-basis:100%}
+}
+@media(max-width:380px){
+  .container{padding-right:14px;padding-left:14px}
+  .topbar{padding:0 14px}
+  .page-heading h2{font-size:29px}
+  .page-top .btn{width:100%}
+  .assignment-game .card-icon{width:32px;height:32px}
+}
 </style>
 </head>
 <body>
-<div class="container">
-
-  <div class="header">
-    <div class="brand-lockup">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24">
-          <path d="M8.5 11V8.3a3.5 3.5 0 0 1 6.8-1.1"/>
-          <path d="M6.8 12.1h10.4a2.8 2.8 0 0 1 2.7 2l.8 2.7a1.7 1.7 0 0 1-2.7 1.8l-2.3-1.7H8.3L6 18.6a1.7 1.7 0 0 1-2.7-1.8l.8-2.7a2.8 2.8 0 0 1 2.7-2Z"/>
-          <path d="M8.2 14.2v3m-1.5-1.5h3"/>
-          <circle cx="15.7" cy="14.8" r=".7"/>
-          <circle cx="17.5" cy="16.5" r=".7"/>
-        </svg>
-      </span>
-      <div class="header-text">
-        <h1>Game Unlocker</h1>
-        <p>Manage game profiles</p>
-      </div>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand-lockup" href="#" onclick="switchTab('dashboard');return false" aria-label="Game Unlocker home">
+      <span class="brand-symbol" aria-hidden="true">G</span>
+      <span class="brand-copy"><strong>Game <span>Unlocker</span></strong><small>DEVICE PROFILES</small></span>
+    </a>
+    <nav class="primary-nav" aria-label="Main navigation">
+      <span class="nav-caption">WORKSPACE</span>
+      <button class="nav-item active" data-tab="dashboard" aria-current="page" onclick="switchTab('dashboard')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg><span>Overview</span>
+      </button>
+      <button class="nav-item" data-tab="games" onclick="switchTab('games')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 3.8 2.8l1 3.5a2.5 2.5 0 0 1-3.8 2.8l-2.5-1.7h-7l-2.5 1.7a2.5 2.5 0 0 1-3.8-2.8l1-3.5A4 4 0 0 1 7 8Z"/><path d="M8 11v4m-2-2h4m6-1h.01M18 14h.01"/></svg><span>Games</span><span class="nav-count" id="nav-games-count">0</span>
+      </button>
+      <button class="nav-item" data-tab="profiles" onclick="switchTab('profiles')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 7h6m-6 4h6m-6 4h3"/></svg><span>Profiles</span>
+      </button>
+      <span class="nav-caption nav-caption-secondary">DIAGNOSTICS</span>
+      <button class="nav-item" data-tab="logs" onclick="switchTab('logs')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h17"/><path d="m7 15 4-4 3 2 5-6"/></svg><span>Logs</span>
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <span class="footer-mark" aria-hidden="true">GU</span>
+      <span><strong>Per-game control</strong><small>Android device profiles</small></span>
     </div>
-    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle dark mode" aria-pressed="false" title="Switch to dark theme">
-      <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
-      <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.4A8.5 8.5 0 0 1 8.6 3.8 8.5 8.5 0 1 0 20.2 15.4Z"/></svg>
-    </button>
-  </div>
-
-  <div class="tabs">
-    <button class="tab active" onclick="switchTab('dashboard')">Overview</button>
-    <button class="tab" onclick="switchTab('games')">Games</button>
-    <button class="tab" onclick="switchTab('profiles')">Profiles</button>
-    <button class="tab" onclick="switchTab('logs')">Logs</button>
-  </div>
+  </aside>
+  <main class="workspace">
+    <header class="topbar">
+      <div class="topbar-title"><span class="topbar-overline">GAME UNLOCKER</span><h1 id="active-view-title">Overview</h1></div>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle dark mode" aria-pressed="false" title="Switch to dark theme">
+        <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+        <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.4A8.5 8.5 0 0 1 8.6 3.8 8.5 8.5 0 1 0 20.2 15.4Z"/></svg>
+      </button>
+    </header>
+    <div class="container">
 
   <div class="section active" id="tab-dashboard">
     <div class="page-top">
       <div class="page-heading">
-        <h2>Overview</h2>
-        <p>Assign a device profile to a game. Restart that game to apply the change.</p>
+        <div class="eyebrow">DEVICE PROFILE MANAGER</div>
+        <h2>Give every game its own profile.</h2>
+        <p>Choose which device identity each game sees. Changes take effect the next time it starts.</p>
       </div>
       <button class="btn btn-primary" onclick="switchTab('games');openAddGame()">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         Add a game
       </button>
     </div>
-    <div class="device-card" id="dc-card">
-      <div class="dc-device-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M10 18.5h4"/></svg>
+    <div class="overview-grid">
+      <div class="device-card" id="dc-card">
+        <div class="device-card-head"><span class="eyebrow">THIS DEVICE</span></div>
+        <div class="device-card-main">
+          <div class="dc-device-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M10 18.5h4"/></svg>
+          </div>
+          <div class="card-info">
+            <div class="dc-model" id="dc-model">Checking device…</div>
+            <div class="dc-sub" id="dc-sub"></div>
+          </div>
+        </div>
+        <div class="device-card-foot" id="dc-soc" style="display:none">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg>
+          <span id="dc-soc-text"></span>
+        </div>
       </div>
-      <div class="card-info">
-        <div class="dc-overline">This phone</div>
-        <div class="dc-model" id="dc-model">Checking device…</div>
-        <div class="dc-sub" id="dc-sub"></div>
-      </div>
-      <div class="dc-soc" id="dc-soc" style="display:none">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg>
-        <span id="dc-soc-text"></span>
+      <div class="stats">
+        <div class="stat"><div class="stat-val" id="stat-games">—</div><div class="stat-label">Configured games</div></div>
+        <div class="stat"><div class="stat-val" id="stat-profiles">—</div><div class="stat-label">Device profiles</div></div>
+        <div class="stat"><div class="stat-val" id="stat-android">—</div><div class="stat-label">Android version</div></div>
       </div>
     </div>
-    <div class="stats">
-      <div class="stat"><div class="stat-val" id="stat-games">—</div><div class="stat-label">Game rules</div></div>
-      <div class="stat"><div class="stat-val" id="stat-profiles">—</div><div class="stat-label">Profiles</div></div>
-      <div class="stat"><div class="stat-val" id="stat-android">—</div><div class="stat-label">Android version</div></div>
-    </div>
-    <div class="section-title">Back up your settings</div>
-    <div class="action-grid">
-      <button class="action-card" type="button" onclick="backupConfig()">
-        <span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4"/><path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span>
-        <span class="card-info"><span class="card-name">Back up settings</span><span class="card-sub">Save a copy of your profiles and game rules</span></span>
-        <svg class="action-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-      </button>
-      <button class="action-card" type="button" onclick="document.getElementById('restore-file').click()">
-        <span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span>
-        <span class="card-info"><span class="card-name">Restore settings</span><span class="card-sub">Load a settings file you saved earlier</span></span>
-        <svg class="action-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-      </button>
-    </div>
-    <input type="file" id="restore-file" hidden accept=".json" onchange="restoreConfig(event)">
+
+    <section class="overview-panel">
+      <div class="section-heading-row">
+        <div><h3>Game assignments</h3><p>Profiles currently applied to your games</p></div>
+        <button class="text-button" type="button" onclick="switchTab('games')">Manage all <span aria-hidden="true">→</span></button>
+      </div>
+      <div id="dashboard-assignments"></div>
+    </section>
+
+    <section class="overview-panel backup-panel">
+      <div class="section-heading-row">
+        <div><h3>Keep your setup safe</h3><p>Back up or restore your profiles and assignments.</p></div>
+      </div>
+      <div class="action-grid">
+        <button class="action-card" type="button" onclick="backupConfig()">
+          <span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4"/><path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span>
+          <span class="card-info"><span class="card-name">Back up settings</span><span class="card-sub">Save a copy of your profiles and game rules</span></span>
+          <svg class="action-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <button class="action-card" type="button" onclick="document.getElementById('restore-file').click()">
+          <span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span>
+          <span class="card-info"><span class="card-name">Restore settings</span><span class="card-sub">Load a settings file you saved earlier</span></span>
+          <svg class="action-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+      <input type="file" id="restore-file" hidden accept=".json" onchange="restoreConfig(event)">
+    </section>
   </div>
 
   <div class="section" id="tab-games">
     <div class="page-top">
       <div class="page-heading">
-        <h2>Games</h2>
-        <p>Choose which device profile each game uses. Restart a game after changing its profile.</p>
+        <div class="eyebrow">YOUR RULES</div>
+        <h2>Games &amp; assignments</h2>
+        <p>Choose the device profile each game sees. Restart the game to apply changes.</p>
       </div>
       <button class="btn btn-primary" id="btn-add-game" onclick="openAddGame()">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         Add a game
       </button>
     </div>
-    <div class="section-title">Assigned games <span id="games-count" style="color:var(--accent)"></span></div>
+    <div class="games-toolbar">
+      <div><h3>Configured games <span id="games-count">0</span></h3><p>Search by game name or package.</p></div>
+      <div class="search-wrap games-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 4.2 4.2"/></svg>
+        <input class="form-input" id="games-search" type="search" placeholder="Find a game" oninput="filterConfiguredGames(this.value)" autocomplete="off">
+      </div>
+    </div>
     <div id="games-list"><div class="center-loader"><div class="loader"></div>Loading games…</div></div>
+    <div class="empty" id="games-no-results" hidden><p>No configured games match that search.</p></div>
     <div class="section-title">CPU information</div>
     <div id="cpu-spoof-section"></div>
   </div>
@@ -323,6 +602,7 @@ button:focus-visible,.tab:focus-visible,.profile-chip:focus-visible{outline:3px 
   <div class="section" id="tab-profiles">
     <div class="page-top">
       <div class="page-heading">
+        <div class="eyebrow">DEVICE IDENTITIES</div>
         <h2>Profiles</h2>
         <p>A profile changes the device details selected games can read. Your phone's Android API level stays the same.</p>
       </div>
@@ -341,6 +621,7 @@ button:focus-visible,.tab:focus-visible,.profile-chip:focus-visible{outline:3px 
 
   <div class="section" id="tab-logs">
     <div class="page-heading">
+      <div class="eyebrow">DIAGNOSTICS</div>
       <h2>Logs</h2>
       <p>Use these entries to check whether Game Unlocker started and connected to a game.</p>
     </div>
@@ -362,52 +643,87 @@ button:focus-visible,.tab:focus-visible,.profile-chip:focus-visible{outline:3px 
     <div id="log-area"><div class="empty"><p>Choose Refresh to load the latest entries.</p></div></div>
   </div>
 </div>
+</main>
+</div>
 
-<div class="overlay" id="overlay-add-game" onclick="closeOverlay('overlay-add-game')">
-  <div class="sheet" onclick="event.stopPropagation()">
+<div class="overlay" id="overlay-add-game" aria-hidden="true" onclick="closeOverlay('overlay-add-game')">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="add-game-title" tabindex="-1" onclick="event.stopPropagation()">
     <div class="sheet-handle"></div>
-    <div class="sheet-title">Add a game</div>
-    <p class="sheet-description">Choose the profile this game should use. Restart the game after saving.</p>
-
-    <div class="form-group">
-      <label class="form-label">Device profile</label>
-      <div class="profile-chips" id="add-profile-chips">
-        <div class="center-loader"><div class="loader"></div></div>
-      </div>
-    </div>
-
-    <div class="form-group">
-      <label class="form-label" for="manual-pkg">App package name</label>
-      <input class="form-input" id="manual-pkg" type="text" placeholder="Example: com.pubg.imobile" autocomplete="off" autocapitalize="none">
-    </div>
-
-    <button class="btn btn-primary btn-full" style="margin-bottom:12px" onclick="addManualGame()">Add this game</button>
-
-    <hr class="divider">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
-      <div class="form-label" style="margin-bottom:0">Or choose an installed app</div>
-      <div style="display:flex;gap:6px">
-        <button type="button" class="btn btn-sm btn-primary" id="app-filter-games" onclick="setAppFilter('games')">Suggested</button>
-        <button type="button" class="btn btn-sm btn-ghost" id="app-filter-all" onclick="setAppFilter('all')">All apps</button>
-        <button type="button" class="btn btn-sm btn-ghost" title="Refresh apps" aria-label="Refresh apps" onclick="appsLoaded=false;startLoadApps()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M4.8 9A7.5 7.5 0 0 1 17.5 6L20 12"/><path d="M4 17v-5h5"/><path d="M19.2 15A7.5 7.5 0 0 1 6.5 18L4 12"/></svg>
+    <div class="sheet-heading">
+      <div class="game-step-heading">
+        <button type="button" class="game-step-back" id="game-step-back" hidden onclick="setAddGameStep('details', true)" aria-label="Back to game setup">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M9 12h11"/></svg>
+          Back
+        </button>
+        <div class="game-step-copy">
+          <div class="eyebrow" id="game-step-eyebrow">NEW ASSIGNMENT</div>
+          <h2 class="sheet-title" id="add-game-title">Add a game</h2>
+          <p class="sheet-description" id="game-step-description">Choose an installed app and the device profile it should use.</p>
+        </div>
+        <button type="button" class="sheet-close" aria-label="Close" onclick="closeOverlay('overlay-add-game')">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
         </button>
       </div>
     </div>
-    <div class="search-wrap">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 4.2 4.2"/></svg>
-      <input class="form-input" id="app-search" type="search" placeholder="Search by app name or package" oninput="filterApps(this.value)" autocomplete="off">
+    <div id="game-details-step">
+      <div class="form-group">
+        <div class="form-label">App</div>
+        <button type="button" class="app-selection-card" id="choose-installed-app" onclick="setAddGameStep('apps')">
+          <span class="app-item-icon" id="selected-app-icon" aria-hidden="true">+</span>
+          <span class="app-selection-copy">
+            <small id="selected-app-label">APP NOT SELECTED</small>
+            <strong id="selected-app-name">Choose an installed app</strong>
+            <code id="selected-app-package">Browse apps by name or package</code>
+          </span>
+          <span class="app-selection-action" id="selected-app-action">Choose <span aria-hidden="true">›</span></span>
+        </button>
+      </div>
+      <details class="manual-package">
+        <summary>Enter a package name manually</summary>
+        <div class="form-group">
+          <label class="form-label" for="manual-pkg">Package name</label>
+          <input class="form-input" id="manual-pkg" type="text" placeholder="com.example.game" oninput="updateSelectedAppDisplay(this.value)" autocomplete="off" autocapitalize="none">
+        </div>
+      </details>
+      <div class="form-group profile-choice">
+        <label class="form-label">Device profile</label>
+        <div class="profile-chips" id="add-profile-chips">
+          <div class="center-loader"><div class="loader"></div></div>
+        </div>
+      </div>
     </div>
-    <div class="app-list" id="app-list">
-      <div class="center-loader"><div class="loader"></div>Loading apps…</div>
+    <div id="game-apps-step" hidden>
+      <div class="app-picker-heading">
+        <div>
+          <div class="app-picker-summary" id="app-results-summary">Apps installed on this device</div>
+        </div>
+        <div class="app-picker-actions" role="group" aria-label="Filter installed apps">
+          <button type="button" class="btn btn-ghost app-filter" id="app-filter-games" aria-pressed="false" onclick="setAppFilter('games')">Games <span class="app-filter-count" id="app-games-count"></span></button>
+          <button type="button" class="btn btn-primary app-filter" id="app-filter-all" aria-pressed="true" onclick="setAppFilter('all')">All apps <span class="app-filter-count" id="app-all-count"></span></button>
+          <button type="button" class="btn btn-ghost app-refresh" title="Refresh apps" aria-label="Refresh apps" onclick="appsLoaded=false;startLoadApps()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M4.8 9A7.5 7.5 0 0 1 17.5 6L20 12"/><path d="M4 17v-5h5"/><path d="M19.2 15A7.5 7.5 0 0 1 6.5 18L4 12"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 4.2 4.2"/></svg>
+        <input class="form-input" id="app-search" type="search" placeholder="Search by app name or package" oninput="filterApps(this.value)" autocomplete="off">
+      </div>
+      <div class="app-list" id="app-list">
+        <div class="center-loader"><div class="loader"></div>Loading apps…</div>
+      </div>
+    </div>
+    <div class="sheet-footer" id="game-submit-footer">
+      <p id="game-submit-hint">Choose an installed app to continue.</p>
+      <button class="btn btn-primary btn-full" id="btn-submit-game" disabled onclick="addManualGame()">Add game rule</button>
     </div>
   </div>
 </div>
 
-<div class="overlay" id="overlay-add-profile" onclick="closeOverlay('overlay-add-profile')">
-  <div class="sheet" onclick="event.stopPropagation()">
+<div class="overlay" id="overlay-add-profile" aria-hidden="true" onclick="closeOverlay('overlay-add-profile')">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="add-profile-title" tabindex="-1" onclick="event.stopPropagation()">
     <div class="sheet-handle"></div>
-    <div class="sheet-title">Create a profile</div>
+    <h2 class="sheet-title" id="add-profile-title">Create a profile</h2>
     <p class="sheet-description">Enter the device details you want selected games to read. Leave optional fields blank if you do not know them.</p>
     <div class="form-group">
       <label class="form-label" for="p-name">Name</label>
@@ -554,9 +870,10 @@ const MUTATING_ACTIONS = new Set([
 let config = null;
 let allApps = [];
 let selectedProfile = null;
+let selectedPackage = '';
 let appsLoaded = false;
 let appsLoading = false;
-let appFilterMode = 'games';
+let appFilterMode = 'all';
 let ksuCbSeq = 0;
 let logData = { session: '', logcat: '', prev: '', daemon_pid: '' };
 let activeLogSource = 'session';
@@ -808,8 +1125,8 @@ async function callKSU(action, params, postBody) {
       return bridged;
     }
     const out = await ksuExec(`
-      RAW=$(cmd package list packages -3 2>/dev/null)
-      [ -n "$RAW" ] || RAW=$(pm list packages -3 2>/dev/null)
+      RAW=$(cmd package list packages 2>/dev/null)
+      [ -n "$RAW" ] || RAW=$(pm list packages 2>/dev/null)
       printf '%s\\n' "$RAW" | tr -d '\\r' | sed -n 's/^package://p' | sort -u
     `);
     const pkgs = out.split('\n').map(s => s.trim()).filter(Boolean);
@@ -1009,12 +1326,18 @@ function restoreConfig(event) {
 
 // ── Tab switching ────────────────────────────────────────────
 function switchTab(name) {
-  document.querySelectorAll('.tab').forEach((t,i) => {
-    const tabs = ['dashboard','games','profiles','logs'];
-    t.classList.toggle('active', tabs[i] === name);
+  const titles = { dashboard: 'Overview', games: 'Games', profiles: 'Profiles', logs: 'Logs' };
+  document.querySelectorAll('.nav-item').forEach(item => {
+    const active = item.dataset.tab === name;
+    item.classList.toggle('active', active);
+    if (active) item.setAttribute('aria-current', 'page');
+    else item.removeAttribute('aria-current');
   });
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-  document.getElementById('tab-'+name).classList.add('active');
+  const section = document.getElementById('tab-' + name);
+  if (!section) return;
+  section.classList.add('active');
+  document.getElementById('active-view-title').textContent = titles[name] || 'Game Unlocker';
   if (name === 'logs' && !logData.session && !logData.logcat && !logData.prev) {
     loadLogs();
   }
@@ -1028,6 +1351,40 @@ function renderDashboard() {
   document.getElementById('stat-games').textContent = games;
   document.getElementById('stat-profiles').textContent = profiles;
   document.getElementById('games-count').textContent = games;
+  document.getElementById('nav-games-count').textContent = games;
+
+  const preview = document.getElementById('dashboard-assignments');
+  if (games === 0) {
+    preview.innerHTML = `
+      <div class="dashboard-empty">
+        <span class="empty-mark" aria-hidden="true">+</span>
+        <div class="dashboard-empty-copy">
+          <strong>No games configured yet</strong>
+          <p>Pick a game and choose the device profile it should use.</p>
+        </div>
+        <button class="btn btn-primary" type="button" onclick="switchTab('games');openAddGame()">Add a game</button>
+      </div>`;
+    return;
+  }
+  const rows = config.routing_rules.slice(0, 4).map(rule => {
+    const name = appName(rule.pattern);
+    const profile = config.profiles[rule.profile];
+    const profileLabel = profile
+      ? [profile.BRAND, profile.MODEL || rule.profile].filter(Boolean).join(' ')
+      : rule.profile;
+    return `
+      <div class="assignment-row">
+        <div class="assignment-game">
+          <span class="card-icon">${gameIcon(rule.pattern)}</span>
+          <span class="assignment-game-copy"><strong>${escapeHtml(name)}</strong><small>${escapeHtml(rule.pattern)}</small></span>
+        </div>
+        <span class="assignment-profile">Using <strong>${escapeHtml(profileLabel)}</strong></span>
+      </div>`;
+  }).join('');
+  const more = games > 4
+    ? `<button class="text-button assignment-more" type="button" onclick="switchTab('games')">View all ${games} games <span aria-hidden="true">→</span></button>`
+    : '';
+  preview.innerHTML = `<div class="assignment-list">${rows}</div>${more}`;
 }
 
 async function loadDeviceInfo() {
@@ -1053,7 +1410,14 @@ function renderGames() {
   const rules = config.routing_rules || [];
   const el = document.getElementById('games-list');
   if (rules.length === 0) {
-    el.innerHTML = `<div class="empty"><p>No games set up yet. Add a game and choose a profile.</p></div>`;
+    el.innerHTML = `
+      <div class="empty game-empty">
+        <span class="empty-mark" aria-hidden="true">+</span>
+        <h3>No games configured</h3>
+        <p>Add a game and choose which device profile it should use.</p>
+        <button class="btn btn-primary" type="button" onclick="openAddGame()">Add your first game</button>
+      </div>`;
+    document.getElementById('games-no-results').hidden = true;
     return;
   }
   const groups = {};
@@ -1063,12 +1427,13 @@ function renderGames() {
   });
   let html = '';
   for (const [profile, pkgs] of Object.entries(groups)) {
-    html += `<div class="section-title">${escapeHtml(profile)}</div>`;
+    html += `<div class="game-group" data-profile="${escapeHtml(profile)}"><div class="section-title">${escapeHtml(profile)}</div>`;
     pkgs.forEach(rule => {
       const name = appName(rule.pattern);
       const safePkg = escapeHtml(rule.pattern);
+      const searchText = escapeHtml((name + ' ' + rule.pattern).toLowerCase());
       html += `
-        <div class="card">
+        <div class="card game-card" data-search="${searchText}">
           <div class="card-row">
             <div class="card-icon">${gameIcon(rule.pattern)}</div>
             <div class="card-info">
@@ -1081,8 +1446,26 @@ function renderGames() {
           </div>
         </div>`;
     });
+    html += '</div>';
   }
   el.innerHTML = html;
+  filterConfiguredGames(document.getElementById('games-search').value);
+}
+
+function filterConfiguredGames(query) {
+  const q = String(query || '').trim().toLowerCase();
+  let visible = 0;
+  document.querySelectorAll('.game-group').forEach(group => {
+    let groupVisible = 0;
+    group.querySelectorAll('.game-card').forEach(card => {
+      const matches = !q || card.dataset.search.includes(q);
+      card.hidden = !matches;
+      if (matches) groupVisible++;
+    });
+    group.hidden = groupVisible === 0;
+    visible += groupVisible;
+  });
+  document.getElementById('games-no-results').hidden = !q || visible > 0;
 }
 
 function renderCpuSpoof() {
@@ -1144,10 +1527,18 @@ async function toggleCpuList(pkg, mode) {
 }
 
 async function fetchInstalledViaKsuBridge() {
-  if (!window.ksu || typeof ksu.listPackages !== 'function' || ksu.listPackages.length > 1) return null;
+  if (!window.ksu) return null;
   try {
+    let listPackages;
+    if (typeof ksu.listAllPackages === 'function') {
+      listPackages = () => ksu.listAllPackages();
+    } else if (typeof ksu.listPackages === 'function' && ksu.listPackages.length <= 1) {
+      listPackages = () => ksu.listPackages('all');
+    } else {
+      return null;
+    }
     const raw = await Promise.race([
-      Promise.resolve(ksu.listPackages('user')),
+      Promise.resolve(listPackages()),
       new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000))
     ]);
     const pkgs = typeof raw === 'string' ? JSON.parse(raw) : raw;
@@ -1167,12 +1558,13 @@ async function fetchInstalledViaKsuBridge() {
         }
       } catch (_) {}
     }
-    const filteredPkgs = pkgs.filter(pkg => infoMap[pkg]?.isSystem !== true).sort();
+    const installedPkgs = [...new Set(pkgs.filter(pkg => typeof pkg === 'string' && PKG_RE.test(pkg)))].sort();
     return {
       success: true,
-      apps: filteredPkgs.map(pkg => ({
+      apps: installedPkgs.map(pkg => ({
         package: pkg,
-        name: infoMap[pkg]?.appLabel || pkg
+        name: infoMap[pkg]?.appLabel || pkg,
+        isSystem: infoMap[pkg]?.isSystem === true
       }))
     };
   } catch (_) {
@@ -1285,27 +1677,72 @@ function renderProfiles() {
 function openAddGame() {
   document.getElementById('manual-pkg').value = '';
   document.getElementById('app-search').value = '';
+  document.querySelector('.manual-package').open = false;
   selectedProfile = null;
+  updateSelectedAppDisplay('');
   renderProfileChips();
+  setAddGameStep('details');
   openOverlay('overlay-add-game');
   if (!appsLoaded) startLoadApps();
   else renderAppList('');
 }
 
+function setAddGameStep(step, restoreFocus = false) {
+  const choosingApp = step === 'apps';
+  const back = document.getElementById('game-step-back');
+  const details = document.getElementById('game-details-step');
+  const apps = document.getElementById('game-apps-step');
+  const footer = document.getElementById('game-submit-footer');
+  const title = document.getElementById('add-game-title');
+  const description = document.getElementById('game-step-description');
+  const eyebrow = document.getElementById('game-step-eyebrow');
+
+  back.hidden = !choosingApp;
+  details.hidden = choosingApp;
+  apps.hidden = !choosingApp;
+  footer.hidden = choosingApp;
+  eyebrow.textContent = choosingApp ? 'INSTALLED APPS' : 'NEW ASSIGNMENT';
+  title.textContent = choosingApp ? 'Choose an app' : 'Add a game';
+  description.textContent = choosingApp
+    ? 'Search installed apps, then tap one to continue.'
+    : 'Choose an installed app and the device profile it should use.';
+
+  const dialog = document.querySelector('#overlay-add-game [role="dialog"]');
+  if (dialog) dialog.scrollTop = 0;
+  if (choosingApp) {
+    if (!appsLoaded && !appsLoading) startLoadApps();
+    else if (appsLoaded) renderAppList(document.getElementById('app-search').value);
+    requestAnimationFrame(() => document.getElementById('app-search').focus({ preventScroll: true }));
+  } else if (restoreFocus) {
+    document.getElementById('choose-installed-app').focus({ preventScroll: true });
+  }
+}
+
 function renderProfileChips() {
   const el = document.getElementById('add-profile-chips');
-  if (!config || !config.profiles) { el.innerHTML = '—'; return; }
+  if (!config || !config.profiles || Object.keys(config.profiles).length === 0) {
+    el.innerHTML = `
+      <div class="empty profile-empty">
+        <p>Create a device profile before assigning a game.</p>
+        <button class="text-button" type="button" onclick="closeOverlay('overlay-add-game');switchTab('profiles');openAddProfile()">Create profile <span aria-hidden="true">→</span></button>
+      </div>`;
+    return;
+  }
   el.innerHTML = Object.keys(config.profiles).map(name => {
     const p = config.profiles[name];
     const label = (p.BRAND ? p.BRAND + ' ' : '') + (p.MODEL || name);
-    return `<div class="profile-chip" data-profile="${escapeHtml(name)}" onclick="selectChip(this.dataset.profile, this)">${escapeHtml(label)}</div>`;
+    return `<button type="button" class="profile-chip" data-profile="${escapeHtml(name)}" aria-pressed="false" onclick="selectChip(this.dataset.profile, this)">${escapeHtml(label)}</button>`;
   }).join('');
 }
 
 function selectChip(name, chipEl) {
   selectedProfile = name;
-  document.querySelectorAll('.profile-chip').forEach(c => c.classList.remove('selected'));
-  if (chipEl) chipEl.classList.add('selected');
+  document.querySelectorAll('.profile-chip').forEach(c => {
+    const active = c === chipEl;
+    c.classList.toggle('selected', active);
+    c.setAttribute('aria-pressed', String(active));
+  });
+  updateAddGameButtonState();
 }
 
 function setAppFilter(mode) {
@@ -1315,10 +1752,12 @@ function setAppFilter(mode) {
   if (gBtn) {
     gBtn.classList.toggle('btn-primary', mode === 'games');
     gBtn.classList.toggle('btn-ghost', mode !== 'games');
+    gBtn.setAttribute('aria-pressed', String(mode === 'games'));
   }
   if (aBtn) {
     aBtn.classList.toggle('btn-primary', mode === 'all');
     aBtn.classList.toggle('btn-ghost', mode !== 'all');
+    aBtn.setAttribute('aria-pressed', String(mode === 'all'));
   }
   renderAppList(document.getElementById('app-search')?.value || '');
 }
@@ -1332,9 +1771,17 @@ async function startLoadApps() {
     const d = await callAPI('get_apps');
     if (d && d.success && Array.isArray(d.apps)) {
       appsLoaded = true;
-      allApps = d.apps.map(a => ({ ...a, _isGame: isLikelyGame(a) }));
-      const hasGames = allApps.some(a => a._isGame);
-      setAppFilter(hasGames ? 'games' : 'all');
+      allApps = [...new Map(d.apps
+        .filter(a => a && typeof a.package === 'string' && PKG_RE.test(a.package))
+        .map(a => {
+          const app = {
+            package: a.package,
+            name: typeof a.name === 'string' ? a.name : a.package,
+            isSystem: a.isSystem === true
+          };
+          return [app.package, { ...app, _isGame: isLikelyGame(app) }];
+        })).values()];
+      setAppFilter(appFilterMode);
     } else {
       throw new Error((d && d.error) || 'Failed to read installed apps');
     }
@@ -1370,10 +1817,21 @@ function renderAppList(query) {
     return appName(a.package).localeCompare(appName(b.package));
   });
 
+  const gameCount = allApps.filter(a => a._isGame).length;
+  document.getElementById('app-games-count').textContent = ` ${gameCount}`;
+  document.getElementById('app-all-count').textContent = ` ${allApps.length}`;
+  document.getElementById('app-results-summary').textContent = q
+    ? `${filtered.length} matching ${filtered.length === 1 ? 'app' : 'apps'}`
+    : appFilterMode === 'games'
+      ? `${filtered.length} suggested ${filtered.length === 1 ? 'game' : 'games'}`
+    : `${allApps.length} ${allApps.length === 1 ? 'app' : 'apps'} available`;
+
   if (filtered.length === 0) {
-    const hint = (!q && appFilterMode === 'games')
-      ? 'No games detected — switch to All Apps or type package name above'
-      : 'No matching apps found';
+    const hint = allApps.length === 0
+      ? 'No installed apps found. Go back to enter a package name manually.'
+      : (!q && appFilterMode === 'games')
+        ? 'No games suggested. Switch to All apps to browse everything installed.'
+        : 'No matching apps found';
     el.innerHTML = `<div style="padding:24px;text-align:center;color:var(--muted)">${hint}</div>`;
     return;
   }
@@ -1382,24 +1840,65 @@ function renderAppList(query) {
     const label = appName(a.package);
     const badge = configuredSet.has(a.package)
       ? '<span class="badge badge-green">Added</span>'
-      : (a._isGame ? '<span class="badge badge-accent">Game</span>' : '');
-    return `<div class="app-item" data-pkg="${escapeHtml(a.package)}" onclick="selectApp(this.dataset.pkg, this)">
-      <div class="app-item-icon">${gameIcon(a.package)}</div>
-      <div class="app-item-info">
-        <div class="app-item-name">${escapeHtml(label)}</div>
-        <div class="app-pkg">${escapeHtml(a.package)}</div>
-      </div>
+      : a.isSystem
+        ? '<span class="badge badge-muted">System</span>'
+        : (a._isGame ? '<span class="badge badge-accent">Game</span>' : '');
+    const selected = a.package === selectedPackage;
+    return `<button type="button" class="app-item${selected ? ' selected' : ''}" data-pkg="${escapeHtml(a.package)}" aria-pressed="${selected}" onclick="selectApp(this.dataset.pkg)">
+      <span class="app-item-icon">${gameIcon(a.package)}</span>
+      <span class="app-item-info">
+        <span class="app-item-name">${escapeHtml(label)}</span>
+        <span class="app-pkg">${escapeHtml(a.package)}</span>
+      </span>
       ${badge}
-    </div>`;
+    </button>`;
   }).join('');
 }
 
 function filterApps(q) { renderAppList(q); }
 
-function selectApp(pkg, itemEl) {
-  document.querySelectorAll('.app-item').forEach(i => i.classList.remove('selected'));
-  if (itemEl) itemEl.classList.add('selected');
+function updateSelectedAppDisplay(pkg) {
+  selectedPackage = String(pkg || '').trim();
+  const name = document.getElementById('selected-app-name');
+  const packageName = document.getElementById('selected-app-package');
+  const icon = document.getElementById('selected-app-icon');
+  const label = document.getElementById('selected-app-label');
+  const action = document.getElementById('selected-app-action');
+  const selectionButton = document.getElementById('choose-installed-app');
+  if (icon) icon.innerHTML = selectedPackage ? gameIcon(selectedPackage) : '+';
+  if (label) label.textContent = selectedPackage ? 'SELECTED APP' : 'APP NOT SELECTED';
+  if (name) name.textContent = selectedPackage ? appName(selectedPackage) : 'Choose an installed app';
+  if (packageName) packageName.textContent = selectedPackage || 'Browse apps by name or package';
+  if (action) action.innerHTML = selectedPackage ? 'Change <span aria-hidden="true">›</span>' : 'Choose <span aria-hidden="true">›</span>';
+  if (selectionButton) selectionButton.setAttribute('aria-label', selectedPackage
+    ? `Change selected app, ${appName(selectedPackage)}`
+    : 'Choose an installed app');
+  document.querySelectorAll('.app-item').forEach(item => {
+    const selected = item.dataset.pkg === selectedPackage;
+    item.classList.toggle('selected', selected);
+    item.setAttribute('aria-pressed', String(selected));
+  });
+  updateAddGameButtonState();
+}
+
+function updateAddGameButtonState() {
+  const packageName = document.getElementById('manual-pkg').value.trim();
+  const hasPackage = PKG_RE.test(packageName);
+  const hasProfile = !!selectedProfile && !!config?.profiles?.[selectedProfile];
+  const button = document.getElementById('btn-submit-game');
+  const hint = document.getElementById('game-submit-hint');
+  button.disabled = !hasPackage || !hasProfile;
+  hint.textContent = !hasPackage
+    ? 'Choose an installed app to continue.'
+    : !hasProfile
+      ? 'Choose a device profile to continue.'
+      : 'Restart the game after adding it to apply the profile.';
+}
+
+function selectApp(pkg) {
   document.getElementById('manual-pkg').value = pkg;
+  updateSelectedAppDisplay(pkg);
+  setAddGameStep('details', true);
 }
 
 async function addManualGame() {
@@ -1627,11 +2126,31 @@ async function clearLogs() {
   } catch (e) { toast('Clear failed', 'error'); }
 }
 
-function openOverlay(id) { document.getElementById(id).classList.add('active'); document.body.style.overflow='hidden'; }
-function closeOverlay(id) {
-  document.getElementById(id).classList.remove('active');
-  document.body.style.overflow='';
+function openOverlay(id) {
+  const overlay = document.getElementById(id);
+  if (!overlay) return;
+  overlay.classList.add('active');
+  overlay.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+  const dialog = overlay.querySelector('[role="dialog"]');
+  if (dialog) {
+    dialog.focus();
+    dialog.scrollTop = 0;
+  }
 }
+function closeOverlay(id) {
+  const overlay = document.getElementById(id);
+  if (!overlay) return;
+  overlay.classList.remove('active');
+  overlay.setAttribute('aria-hidden', 'true');
+  if (!document.querySelector('.overlay.active')) document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  const overlay = document.querySelector('.overlay.active');
+  if (overlay) closeOverlay(overlay.id);
+});
 
 let toastTimer;
 function toast(msg, type='') {
