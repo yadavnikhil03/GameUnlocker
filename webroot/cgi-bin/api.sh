@@ -246,8 +246,8 @@ elif [ "$ACTION" = "delete_profile" ]; then
         'del(.profiles[$prof]) | .routing_rules = [.routing_rules[] | select(.profile != $prof)]'
 
 elif [ "$ACTION" = "get_apps" ]; then
-    RAW_OUT=$(cmd package list packages -3 2>/dev/null)
-    [ -n "$RAW_OUT" ] || RAW_OUT=$(pm list packages -3 2>/dev/null)
+    RAW_OUT=$(cmd package list packages 2>/dev/null)
+    [ -n "$RAW_OUT" ] || RAW_OUT=$(pm list packages 2>/dev/null)
     RAW_PKGS=$(printf '%s\n' "$RAW_OUT" | tr -d '\r' | sed -n 's/^package://p' | sort -u)
     if command -v jq >/dev/null 2>&1; then
         printf '%s\n' "$RAW_PKGS" | jq -R -s '{success: true, apps: [split("\n")[] | select(length > 0) | {package: ., name: .}]}'
