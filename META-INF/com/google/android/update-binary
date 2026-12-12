@@ -109,8 +109,22 @@ cd /
 $BOOTMODE || recovery_cleanup
 rm -rf $TMPDIR
 
-ui_print "📌 Visit my GitHub for updates & support:"
-ui_print "👉 https://github.com/yadavnikhil03"
-
 ui_print "- Installation complete."
+ui_print ""
+ui_print "Thanks for installing Game Unlocker!"
+ui_print "If you find it useful, please consider starring the project:"
+ui_print "https://github.com/yadavnikhil03/GameUnlocker"
+
+if [ "$BOOTMODE" = true ]; then
+  if command -v am >/dev/null 2>&1; then
+    if ! am start --user 0 -a android.intent.action.VIEW -d "https://github.com/yadavnikhil03/GameUnlocker" >/dev/null 2>&1; then
+      ui_print "- Could not open the browser. You can visit the link above later."
+    fi
+  else
+    ui_print "- Browser launch is unavailable. You can visit the link above later."
+  fi
+else
+  ui_print "- Recovery installs cannot open a browser. Visit the link above after reboot."
+fi
+
 exit 0
