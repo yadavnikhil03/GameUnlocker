@@ -1,150 +1,70 @@
-name: Build and Release Zygisk Module
+name: Build
 
 on:
   push:
-    branches: [ "main" ]
-    paths:
-      - 'cpp/**'
-      - 'common/**'
-      - 'webroot/**'
-      - 'customize.sh'
-      - 'uninstall.sh'
-      - 'module.prop'
-      - 'release.json'
-      - 'cloud_profiles.json'
-      - 'changelog.md'
-      - '.github/workflows/build.yml'
+    branches: [main, webui]
+    paths-ignore: [README.md, LICENSE, banner.png]
+  pull_request:
   workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NDK_VERSION: 27.2.12479018 # r27c
+  CMAKE_VERSION: 3.22.1
 
 jobs:
-  build:
+  check:
+    name: Check scripts, WebUI and metadata
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    timeout-minutes: 5
     steps:
-    - uses: actions/checkout@v4
-      with:
-        fetch-depth: 0
+      - uses: actions/checkout@v7
+      - run: bash .github/scripts/check.sh
 
-    - name: Extract & Verify OTA Metadata
-      id: metadata
-      run: |
-        MOD_VER=$(grep '^version=' module.prop | cut -d= -f2- | tr -d '\r')
-        MOD_CODE=$(grep '^versionCode=' module.prop | cut -d= -f2- | tr -d '\r')
-        REL_VER=$(jq -r '.version' release.json)
-        REL_CODE=$(jq -r '.versionCode' release.json)
-        REL_ZIP=$(jq -r '.zipUrl' release.json)
-        if [ "$MOD_VER" != "$REL_VER" ] || [ "$MOD_CODE" != "$REL_CODE" ]; then
-          echo "::error::Version mismatch between module.prop ($MOD_VER / $MOD_CODE) and release.json ($REL_VER / $REL_CODE)"
-          exit 1
-        fi
-        EXPECTED_ZIP="GameUnlocker_${MOD_VER}.zip"
-        case "$REL_ZIP" in
-          *"/${MOD_VER}/${EXPECTED_ZIP}") ;;
-          *)
-            echo "::error::release.json zipUrl ($REL_ZIP) must end with /${MOD_VER}/${EXPECTED_ZIP}"
+  build:
+    name: Build module
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install NDK and CMake
+        run: |
+          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "ndk;$NDK_VERSION" "cmake;$CMAKE_VERSION" > /dev/null
+          echo "ANDROID_NDK=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/cmake/$CMAKE_VERSION/bin" >> "$GITHUB_PATH"
+
+      - name: Build and pack
+        run: bash .github/scripts/package.sh
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GameUnlocker
+          path: |
+            build/GameUnlocker_*.zip
+            build/GameUnlocker_*.zip.sha256
+          if-no-files-found: error
+
+  # Root managers read release.json from main, so its download has to exist by then.
+  ota:
+    name: Check update download
+    if: github.event_name == 'push' && github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          url=$(jq -r .zipUrl release.json)
+          curl -fsSLI --retry 3 -o /dev/null "$url" || {
+            echo "::error::Users are offered an update they cannot download. Publish the release for $url"
             exit 1
-            ;;
-        esac
-        echo "version=$MOD_VER" >> $GITHUB_OUTPUT
-        echo "filename=$EXPECTED_ZIP" >> $GITHUB_OUTPUT
-
-    - name: Set up Android NDK
-      uses: nttld/setup-ndk@v1
-      id: setup-ndk
-      with:
-        ndk-version: r27c
-
-    - name: Setup CMake
-      uses: jwlawson/actions-setup-cmake@v1.14
-      with:
-        cmake-version: '3.22.x'
-
-    - name: Build Zygisk Libraries (armeabi-v7a)
-      run: |
-        mkdir -p build/armeabi-v7a
-        cd build/armeabi-v7a
-        cmake ../../cpp \
-          -DCMAKE_TOOLCHAIN_FILE=${{ steps.setup-ndk.outputs.ndk-path }}/build/cmake/android.toolchain.cmake \
-          -DANDROID_ABI=armeabi-v7a \
-          -DANDROID_PLATFORM=android-21 \
-          -DCMAKE_BUILD_TYPE=Release
-        make
-        mkdir -p ../../zygisk/
-        cp libgameunlocker.so ../../zygisk/armeabi-v7a.so       
-        cp gu_controller ../../gu_controller_armv7
-
-    - name: Build Zygisk Libraries (arm64-v8a)
-      run: |
-        mkdir -p build/arm64-v8a
-        cd build/arm64-v8a
-        cmake ../../cpp \
-          -DCMAKE_TOOLCHAIN_FILE=${{ steps.setup-ndk.outputs.ndk-path }}/build/cmake/android.toolchain.cmake \
-          -DANDROID_ABI=arm64-v8a \
-          -DANDROID_PLATFORM=android-21 \
-          -DCMAKE_BUILD_TYPE=Release
-        make
-        mkdir -p ../../zygisk/
-        cp libgameunlocker.so ../../zygisk/arm64-v8a.so
-        cp gu_controller ../../gu_controller_arm64
-
-    - name: Download jq binaries
-      run: |
-        wget -qO jq_arm64 https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-linux-arm64
-        wget -qO jq_armv7 https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-linux-armhf
-        chmod +x jq_arm64 jq_armv7
-
-    - name: Set up JDK 17
-      uses: actions/setup-java@v4
-      with:
-        java-version: '17'
-        distribution: 'temurin'
-
-    - name: Package Magisk Module
-      run: |
-        zip -r9 GameUnlocker-unsigned.zip \
-          META-INF \
-          common \
-          zygisk \
-          customize.sh \
-          uninstall.sh \
-          module.prop \
-          README.md \
-          LICENSE \
-          THIRD_PARTY_NOTICES.md \
-          webroot \
-          release.json \
-          gu_controller_armv7 \
-          gu_controller_arm64 \
-          jq_arm64 \
-          jq_armv7
-
-    - name: Sign Module ZIP
-      run: |
-        RANDOM_PASS=$(openssl rand -base64 24)
-        keytool -genkey -v -keystore release.jks -alias module_key -keyalg RSA -keysize 2048 -validity 10000 -storepass "$RANDOM_PASS" -keypass "$RANDOM_PASS" -dname "CN=GameUnlocker, OU=Dev, O=yadavnikhil03, L=Global, S=Global, C=US"
-        jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 -keystore release.jks -storepass "$RANDOM_PASS" -keypass "$RANDOM_PASS" GameUnlocker-unsigned.zip module_key
-        jarsigner -verify -verbose -certs GameUnlocker-unsigned.zip
-        mv GameUnlocker-unsigned.zip "${{ steps.metadata.outputs.filename }}"
-
-    - name: Upload Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: GameUnlocker_Artifact
-        path: ${{ steps.metadata.outputs.filename }}
-
-    - name: Extract Latest Release Notes
-      run: |
-        awk '/^## /{if(found) exit; found=1} found{print}' changelog.md > release_notes.md
-
-    - name: Save Draft Release (Not Public)
-      uses: softprops/action-gh-release@v2
-      with:
-        tag_name: ${{ steps.metadata.outputs.version }}
-        name: "GameUnlocker ${{ steps.metadata.outputs.version }}"
-        body_path: release_notes.md
-        files: ${{ steps.metadata.outputs.filename }}
-        draft: true
-        prerelease: true
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          }

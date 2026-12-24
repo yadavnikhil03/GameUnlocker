@@ -3,6 +3,7 @@
 #include "logger.hpp"
 #include <nlohmann/json.hpp>
 #include <fcntl.h>
+#include <cerrno>
 #include <cstring>
 #include <vector>
 
@@ -21,9 +22,9 @@ bool ConfigManager::globalInit(const Context& ctx) {
         LOGE("ConfigManager::globalInit failed: module dir fd is invalid");
         return false;
     }
-    FdWrapper fd(openat(dirFd.get(), "config.json", O_RDONLY));
+    FdWrapper fd(openat(dirFd.get(), "config.json", O_RDONLY | O_CLOEXEC));
     if (!fd.isValid()) {
-        LOGE("ConfigManager::globalInit failed: could not open config.json");
+        LOGE("ConfigManager::globalInit failed: could not open config.json: %s", strerror(errno));
         return false;
     }
 
@@ -75,9 +76,6 @@ bool ConfigManager::parseJson(const std::string& jsonString) {
                 readStr(val, "SOC_ID",           profile.soc_id);
                 readStr(val, "ANDROID_VERSION",  profile.android_version);
                 readStr(val, "SECURITY_PATCH",   profile.security_patch);
-                if (val.contains("BRAND_FOR_DEVICE") && val["BRAND_FOR_DEVICE"].is_string()) {
-                    profile.brand_for_device = val["BRAND_FOR_DEVICE"].get<std::string>();
-                }
                 config_.profiles[key] = profile;
             }
         }
@@ -124,6 +122,11 @@ bool ConfigManager::parseJson(const std::string& jsonString) {
                 }
             }
         }
+        if (j.contains("gpu_spoof") && j["gpu_spoof"].is_array()) {
+            for (const auto& pkg : j["gpu_spoof"]) {
+                if (pkg.is_string()) config_.gpuSpoofApps.insert(pkg.get<std::string>());
+            }
+        }
         return !config_.profiles.empty() || !config_.cpuSpoofApps.empty() || !config_.blacklistedApps.empty() || j.contains("routing_rules");
     } catch (const json::parse_error& e) {
         LOGE("Failed to parse config.json: %s", e.what());
@@ -145,6 +148,10 @@ bool ConfigManager::isAppBlacklisted(const std::string& appName) {
 bool ConfigManager::isCpuSpoofApp(const std::string& appName) {
     if (!isLoaded_) return false;
     return config_.cpuSpoofApps.find(appName) != config_.cpuSpoofApps.end();
+}
+
+bool ConfigManager::isGpuSpoofApp(const std::string& appName) {
+    return isLoaded_ && config_.gpuSpoofApps.count(appName) > 0;
 }
 
 std::optional<DeviceProfile> ConfigManager::getProfileForApp(const std::string& appName) {

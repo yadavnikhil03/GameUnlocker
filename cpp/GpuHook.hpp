@@ -1,7 +1,7 @@
 #pragma once
 #include "IHook.hpp"
 #include "HookRegistry.hpp"
-#include "SysPropHook.hpp"
+#include <string>
 
 namespace gameunlocker {
 
@@ -13,11 +13,13 @@ public:
         return "GPU Spoof (GLES/Vulkan)";
     }
 
-    bool isSupported(const Context& /*ctx*/) const override {
-        auto p = SysPropHook::getProfile();
-        return p.has_value() && (!p->gl_vendor.empty() || !p->gl_renderer.empty());
-    }
+    bool isSupported(const Context& /*ctx*/) const override { return enabled_; }
 
     bool onEnable(const Context& ctx) override;
+
+    static void setConfig(bool enabled, const std::string& vendor, const std::string& renderer);
+
+private:
+    static bool enabled_;
 };
 } 

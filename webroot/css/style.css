@@ -1,0 +1,883 @@
+@font-face {
+  font-family: Archivo;
+  src: url('../assets/fonts/archivo-latin.woff2') format('woff2');
+  font-weight: 400 800;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+/* The interface is ink on paper. All colour comes from the phones, see "Finishes". */
+
+:root {
+  color-scheme: light;
+  --paper: #ffffff;
+  --field: #f0f1f4;
+  --pressed: #e4e6eb;
+  --line: #dcdfe5;
+  --ink: #14161b;
+  --ink-soft: #5b606c;
+  --danger: #c0281c;
+  --on-color: #14161b;
+  --bar-space: 5.5rem;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #1b1d24;
+  --field: #282b34;
+  --pressed: #333742;
+  --line: #3a3e4a;
+  --ink: #f4f5f7;
+  --ink-soft: #abb0bd;
+  --danger: #ff8f82;
+}
+
+/* Finishes: the colour behind a phone and the colours of the phone itself */
+
+.finish-own { --paint: #dfe2e8; --body: #fbfbfc; --edge: #a9aeba; --island: #e1e4ea; }
+.finish-yellow { --paint: #ffd440; --body: #fff1b8; --edge: #c79a12; --island: #f3dc83; }
+.finish-titanium { --paint: #ffa766; --body: #90918f; --edge: #5f605f; }
+.finish-ice { --paint: #a5cbf7; --body: #61809f; --edge: #3f5b77; }
+.finish-red { --paint: #ff5a4a; --body: #23262d; --edge: #0f1115; }
+.finish-blue { --paint: #5c97ff; --body: #b9dcfb; --edge: #2f62bd; --island: #94c2ec; }
+.finish-rose { --paint: #ffacc9; --body: #fbeee9; --edge: #c98a9f; --island: #33302f; }
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem/1.45 Archivo, system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+fieldset {
+  min-width: 0;
+  border: 0;
+}
+
+h1 {
+  font-size: 3.25rem;
+  font-weight: 750;
+  font-stretch: 84%;
+  letter-spacing: -0.03em;
+  word-spacing: 0.06em;
+  line-height: 0.95;
+}
+
+h2 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-stretch: 88%;
+  letter-spacing: -0.015em;
+  word-spacing: 0.06em;
+  line-height: 1.1;
+}
+
+h3,
+legend {
+  padding: 0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+strong {
+  font-weight: 650;
+}
+
+p {
+  color: var(--ink-soft);
+  text-wrap: pretty;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Pages */
+
+main {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 2rem) 1rem calc(var(--bar-space) + var(--safe-bottom) + 2rem);
+}
+
+.page {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.page-head,
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+/* Tabs */
+
+.tabs {
+  position: fixed;
+  z-index: 1;
+  inset: auto 0 calc(var(--safe-bottom) + 1rem);
+  display: flex;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 0.3125rem;
+  border-radius: 2rem;
+  background: #14161b;
+}
+
+.tabs a {
+  display: grid;
+  place-items: center;
+  min-width: 5.75rem;
+  height: 2.875rem;
+  padding: 0 1rem;
+  border-radius: 2rem;
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tabs a[aria-current] {
+  background: #ffffff;
+  color: #14161b;
+}
+
+.tabs a:focus-visible {
+  outline-color: #ffd440;
+}
+
+[data-theme='dark'] .tabs {
+  background: #000000;
+}
+
+/* Buttons and inputs */
+
+.button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  border: 0;
+  border-radius: 2rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:active {
+  opacity: 0.8;
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.button.quiet {
+  background: var(--field);
+  color: var(--ink);
+}
+
+.button.danger {
+  background: var(--danger);
+  color: var(--paper);
+}
+
+.button.danger-text {
+  background: none;
+  color: var(--danger);
+}
+
+a.button {
+  display: inline-flex;
+  align-items: center;
+}
+
+.page > .button {
+  justify-self: start;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.actions .danger-text {
+  margin-right: auto;
+  padding-inline: 0.5rem;
+}
+
+.search,
+.field input {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--field);
+}
+
+::placeholder {
+  color: var(--ink-soft);
+  opacity: 0.8;
+}
+
+/* Rows: one joined list, used for games, apps and settings */
+
+.rows {
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: var(--field);
+}
+
+.rows > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 4.25rem;
+  padding: 0.625rem 1rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+button.row,
+a.row {
+  cursor: pointer;
+}
+
+button.row:active,
+a.row:active {
+  background: var(--pressed);
+}
+
+.row:focus-visible {
+  outline-offset: -3px;
+  border-radius: 1.25rem;
+}
+
+.row-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+
+.row-text strong,
+.row-text small {
+  overflow-wrap: anywhere;
+}
+
+small {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.row > .phone {
+  height: 2.875rem;
+}
+
+.app-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  overflow: hidden;
+  border-radius: 0.875rem;
+  background: #14161b;
+  color: #ffffff;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.app-icon img {
+  width: 100%;
+  height: 100%;
+}
+
+.not-installed {
+  margin-top: 1rem;
+}
+
+.not-installed summary {
+  padding: 0.75rem 0.25rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+/* Tiles: one block of colour per game, with the phone it sees leaning in */
+
+.tiles {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 7rem;
+  padding: 1rem 7.5rem 1rem 1rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 1.75rem;
+  background: var(--paint);
+  color: var(--on-color);
+  text-align: left;
+}
+
+button.tile {
+  cursor: pointer;
+}
+
+.tile > .phone {
+  position: absolute;
+  top: 1rem;
+  right: 1.75rem;
+  height: 10.5rem;
+  transform: rotate(14deg);
+  transition: transform 0.2s ease-out;
+}
+
+button.tile:active > .phone,
+.phone-tile:active > .phone {
+  transform: rotate(6deg) translateY(-0.375rem);
+}
+
+.tile-text {
+  min-width: 0;
+  display: grid;
+  gap: 0.1875rem;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.tile-text strong {
+  font-size: 1.375rem;
+  font-weight: 700;
+  font-stretch: 88%;
+  letter-spacing: -0.01em;
+  word-spacing: 0.06em;
+  line-height: 1.1;
+}
+
+/* Phone drawings */
+
+.phone {
+  flex: none;
+  display: block;
+  height: 6.5rem;
+  aspect-ratio: 60 / 116;
+  overflow: visible;
+}
+
+.phone-body { fill: var(--body); stroke: var(--edge); stroke-width: 1.5; }
+.phone-keys { fill: none; stroke: var(--edge); stroke-width: 1.75; stroke-linecap: round; }
+.phone-island { fill: var(--island); }
+.phone-stripe { stroke: #ff5a4a; stroke-width: 2.5; stroke-linecap: round; }
+.phone-flash { fill: #fff6d8; stroke: var(--edge); stroke-width: 0.5; }
+.lens-ring { fill: #2b2f36; stroke: #868d99; stroke-width: 0.9; }
+.lens-glass { fill: #0b0d11; }
+.lens-glint { fill: #8fb4d6; }
+
+.phone-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.5rem;
+}
+
+.phone-tile {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 16rem;
+  padding: 1.125rem 1rem 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 1.75rem;
+  background: var(--paint);
+  color: var(--on-color);
+  text-align: left;
+  cursor: pointer;
+}
+
+.phone-tile strong {
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-stretch: 88%;
+  letter-spacing: -0.01em;
+  word-spacing: 0.06em;
+  line-height: 1.1;
+}
+
+.phone-tile > .phone {
+  height: 15rem;
+  margin: 1rem 0 0 auto;
+  transition: transform 0.2s ease-out;
+}
+
+.phone-poster {
+  height: 11rem;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  background: var(--paint);
+}
+
+.phone-poster .phone {
+  height: 20rem;
+  margin: 1.5rem auto 0;
+}
+
+.details div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.375rem 0;
+}
+
+dt {
+  color: var(--ink-soft);
+}
+
+dd {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* Stage: choosing a phone for a game. The whole sheet takes the phone's colour. */
+
+#game-dialog {
+  height: 100%;
+  max-height: 100%;
+  border-radius: 0;
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: var(--paint);
+  color: var(--on-color);
+  transition: background-color 0.35s;
+}
+
+.stage .sheet-head {
+  padding: calc(env(safe-area-inset-top, 0px) + 1rem) 1rem 0;
+}
+
+.stage .sheet-head small {
+  color: inherit;
+}
+
+.stage .button.quiet {
+  background: rgb(255 255 255 / 0.55);
+  color: var(--on-color);
+}
+
+.stage-phones {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.stage-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 18.5rem;
+  padding: 0 calc(50% - 5.5rem);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.stage-track::-webkit-scrollbar {
+  display: none;
+}
+
+.stage-phone {
+  position: relative;
+  flex: 0 0 11rem;
+  display: grid;
+  place-items: center;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  cursor: pointer;
+}
+
+.stage-phone input {
+  position: absolute;
+  opacity: 0;
+}
+
+.stage-phone .phone {
+  height: 16rem;
+  transform: scale(0.6);
+  transition: transform 0.3s ease-out;
+}
+
+.stage-phone :checked + .phone {
+  transform: none;
+}
+
+.stage-phone :focus-visible + .phone {
+  outline: 3px solid var(--on-color);
+  outline-offset: 6px;
+  border-radius: 1.25rem;
+}
+
+.stage-name {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0 1rem 1.25rem;
+  color: inherit;
+  text-align: center;
+}
+
+.stage-name strong {
+  font-size: 2.25rem;
+  font-weight: 750;
+  font-stretch: 84%;
+  letter-spacing: -0.025em;
+  word-spacing: 0.08em;
+  line-height: 1;
+}
+
+.stage-panel {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.25rem 1rem calc(1rem + var(--safe-bottom));
+  border-radius: 1.75rem 1.75rem 0 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.stage-panel .actions {
+  position: sticky;
+  bottom: 0;
+  padding: 0.5rem 0;
+  background: var(--paper);
+}
+
+.stage-panel [data-save] {
+  min-width: 8rem;
+}
+
+/* Dialogs: a sheet from the bottom on a phone, a centred box on a wide screen */
+
+dialog {
+  width: 100%;
+  max-width: 36rem;
+  max-height: 92vh;
+  margin: auto auto 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 1.75rem 1.75rem 0 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+dialog[open] {
+  animation: sheet-in 0.22s ease-out;
+}
+
+dialog::backdrop {
+  background: rgb(10 11 14 / 0.6);
+}
+
+@keyframes sheet-in {
+  from { transform: translateY(3rem); opacity: 0; }
+}
+
+.sheet-body {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.25rem 1rem calc(1.25rem + var(--safe-bottom));
+}
+
+.sheet-body h3 {
+  margin-bottom: 0.5rem;
+}
+
+.stage-panel legend {
+  margin-bottom: 0.25rem;
+  font-size: 1.125rem;
+}
+
+form.sheet-body > .actions {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -1rem calc(-1.25rem - var(--safe-bottom));
+  padding: 0.875rem 1rem calc(0.875rem + var(--safe-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+}
+
+#ask .sheet-body > .actions {
+  border: 0;
+}
+
+.picker-results {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.picker-results .rows + h3 {
+  margin-top: 0.75rem;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  cursor: pointer;
+}
+
+.switch-row + .switch-row {
+  border-top: 1px solid var(--line);
+}
+
+.switch {
+  appearance: none;
+  flex: none;
+  width: 3.25rem;
+  height: 2rem;
+  margin: 0;
+  padding: 0.25rem;
+  border-radius: 1rem;
+  background: #8b909c;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.switch::before {
+  content: '';
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.15s;
+}
+
+.switch:checked {
+  background: var(--ink);
+}
+
+[data-theme='dark'] .switch:checked::before {
+  background: var(--paper);
+}
+
+.switch:checked::before {
+  transform: translateX(1.25rem);
+}
+
+.switch:disabled {
+  opacity: 0.35;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.875rem 0.75rem;
+}
+
+.field {
+  display: grid;
+  align-content: end;
+  gap: 0.25rem;
+}
+
+.field.wide {
+  grid-column: 1 / -1;
+}
+
+/* Segmented choice, used for the theme and the log */
+
+.segments {
+  display: flex;
+  padding: 0.25rem;
+  border-radius: 2rem;
+  background: var(--field);
+}
+
+.page legend {
+  margin-bottom: 0.5rem;
+}
+
+.segments label {
+  position: relative;
+  flex: 1;
+  cursor: pointer;
+}
+
+.segments span {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  border-radius: 2rem;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.segments input {
+  position: absolute;
+  opacity: 0;
+}
+
+.segments :checked + span {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 650;
+}
+
+.segments :focus-visible + span {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Log */
+
+#log-controls {
+  display: grid;
+  gap: 0.75rem;
+}
+
+#log-lines {
+  height: 40vh;
+  padding: 0.75rem 1rem;
+  overflow: auto;
+  border-radius: 1.5rem;
+  background: var(--field);
+  font: 0.8125rem/1.55 ui-monospace, 'Roboto Mono', monospace;
+  overflow-wrap: anywhere;
+}
+
+#log-lines .problem {
+  color: var(--danger);
+}
+
+/* Message after an action */
+
+#toast {
+  position: fixed;
+  inset: auto 1rem calc(var(--bar-space) + var(--safe-bottom));
+  z-index: 2;
+  width: fit-content;
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 0.75rem 1.125rem;
+  border-radius: 1rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+  visibility: hidden;
+}
+
+#toast.visible {
+  visibility: visible;
+}
+
+#toast.error {
+  background: var(--danger);
+  color: var(--paper);
+}
+
+@media (min-width: 40rem) {
+  dialog {
+    margin: auto;
+    border-radius: 1.75rem;
+  }
+
+  #game-dialog {
+    height: auto;
+    border-radius: 1.75rem;
+  }
+
+  .tiles {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .sheet-body {
+    padding-inline: 1.5rem;
+  }
+
+  form.sheet-body > .actions {
+    margin-inline: -1.5rem;
+    padding-inline: 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -28,24 +28,8 @@ if [ -z "$EXPECTED_TOKEN" ] || [ "$TOKEN" != "$EXPECTED_TOKEN" ]; then
 fi
 
 urldecode() {
-    local data
-    data=$(printf '%s' "$1" | tr '+' ' ')
-    printf '%s' "$data" | awk '{
-        out = ""
-        for (i = 1; i <= length($0); i++) {
-            c = substr($0, i, 1)
-            if (c == "%" && i + 2 <= length($0)) {
-                hex = substr($0, i + 1, 2)
-                if (hex ~ /^[0-9A-Fa-f]{2}$/) {
-                    out = out sprintf("%c", strtonum("0x" hex))
-                    i += 2
-                    continue
-                }
-            }
-            out = out c
-        }
-        printf "%s", out
-    }'
+    # %b expands the \x escapes. Callers validate the result.
+    printf '%b' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/+/ /g; s/%\([0-9A-Fa-f][0-9A-Fa-f]\)/\\x\1/g')"
 }
 
 is_valid_package() {
@@ -105,6 +89,7 @@ validate_config() {
                 and ((.blacklist // []) | type == "array" and all(.[]; valid_package))
                 and ((.with_cpu // []) | type == "array" and all(.[]; valid_package)))
         )
+        and (($config.gpu_spoof // []) | type == "array" and all(.[]; valid_package))
     ' "$1" >/dev/null 2>&1
 }
 
@@ -135,11 +120,6 @@ if [ "$ACTION" = "get_config" ]; then
         echo '{"error": "config.json not found"}'
     fi
 
-elif [ "$ACTION" = "list_profiles" ]; then
-    require_jq
-    PROFILES=$(jq -r '[.profiles | keys[]]' "$CONFIG_FILE" 2>/dev/null)
-    echo "{\"success\": true, \"profiles\": ${PROFILES:-[]}}"
-
 elif [ "$ACTION" = "add_game" ]; then
     require_post
     require_jq
@@ -152,12 +132,6 @@ elif [ "$ACTION" = "add_game" ]; then
     is_valid_package "$PKG" || { echo '{"success": false, "error": "invalid package name"}'; exit 0; }
     is_valid_profile_name "$PROFILE" || { echo '{"success": false, "error": "invalid profile name"}'; exit 0; }
 
-    EXISTING=$(jq -r --arg pkg "$PKG" '[.routing_rules[] | select(.pattern == $pkg)] | length' "$CONFIG_FILE" 2>/dev/null)
-    if [ "$EXISTING" != "0" ] && [ -n "$EXISTING" ]; then
-        echo '{"success": true, "message": "package already has a routing rule"}'
-        exit 0
-    fi
-
     PROFILE_EXISTS=$(jq -r --arg p "$PROFILE" '.profiles | has($p)' "$CONFIG_FILE" 2>/dev/null)
     if [ "$PROFILE_EXISTS" != "true" ]; then
         echo '{"success": false, "error": "profile not found"}'
@@ -166,7 +140,7 @@ elif [ "$ACTION" = "add_game" ]; then
 
     apply_jq_config "failed to update config" \
         --arg pkg "$PKG" --arg prof "$PROFILE" \
-        '.routing_rules += [{"type": "exact", "pattern": $pkg, "profile": $prof, "priority": 50}]'
+        '.routing_rules = [.routing_rules[] | select(.pattern != $pkg)] + [{"type": "exact", "pattern": $pkg, "profile": $prof, "priority": 50}]'
 
 elif [ "$ACTION" = "remove_game" ]; then
     require_post
@@ -200,6 +174,16 @@ elif [ "$ACTION" = "toggle_cpu_list" ]; then
                 ((.cpu_spoof[$mode] // []) + [$pkg])
             end
         )'
+
+elif [ "$ACTION" = "toggle_gpu" ]; then
+    require_post
+    require_jq
+    PKG=$(urldecode "$PKG")
+    is_valid_package "$PKG" || { echo '{"success": false, "error": "invalid package name"}'; exit 0; }
+
+    apply_jq_config "failed to update gpu_spoof" \
+        --arg pkg "$PKG" \
+        '.gpu_spoof = (if ((.gpu_spoof // []) | index($pkg)) != null then .gpu_spoof - [$pkg] else (.gpu_spoof // []) + [$pkg] end)'
 
 elif [ "$ACTION" = "add_profile" ]; then
     require_post
@@ -283,57 +267,22 @@ elif [ "$ACTION" = "upload_config" ]; then
         echo '{"success": false, "error": "Invalid config JSON schema"}'
     fi
 
-elif [ "$ACTION" = "update_cloud_profiles" ]; then
-    require_post
-    require_jq
-    CLOUD_URL="https://raw.githubusercontent.com/yadavnikhil03/GameUnlocker/main/cloud_profiles.json"
-    TMP_CLOUD=$(mktemp)
-
-    if command -v curl >/dev/null 2>&1; then
-        curl -fsSL --proto =https --tlsv1.2 "$CLOUD_URL" > "$TMP_CLOUD" 2>/dev/null
-    else
-        wget -qO "$TMP_CLOUD" "$CLOUD_URL" 2>/dev/null
-    fi
-
-    if [ -s "$TMP_CLOUD" ] && jq -e '(.profiles | type == "object")' "$TMP_CLOUD" >/dev/null 2>&1; then
-        TMP_MERGE=$(mktemp "$CONFIG_FILE.XXXXXX") || {
-            rm -f "$TMP_CLOUD"
-            echo '{"success": false, "error": "Failed to create temporary config"}'
-            exit 0
-        }
-        if jq -s '
-          (.[0].profiles * .[1].profiles) as $merged_profiles |
-          ((.[1].routing_rules // []) + (.[0].routing_rules // []) | unique_by(.pattern)) as $merged_rules |
-          .[0] | .profiles = $merged_profiles | .routing_rules = $merged_rules
-        ' "$CONFIG_FILE" "$TMP_CLOUD" > "$TMP_MERGE" 2>/dev/null &&
-           [ -s "$TMP_MERGE" ] &&
-           validate_config "$TMP_MERGE" &&
-           chmod 0644 "$TMP_MERGE" &&
-           mv -f "$TMP_MERGE" "$CONFIG_FILE"; then
-            echo '{"success": true}'
-        else
-            rm -f "$TMP_MERGE"
-            echo '{"success": false, "error": "Failed to merge cloud profiles"}'
-        fi
-    else
-        echo '{"success": false, "error": "Failed to fetch or parse cloud profiles"}'
-    fi
-    rm -f "$TMP_CLOUD"
-
 elif [ "$ACTION" = "get_device_info" ]; then
     MODEL=$(getprop ro.product.model)
     BRAND=$(getprop ro.product.brand)
     ANDROID=$(getprop ro.build.version.release)
     SOC=$(getprop ro.soc.model)
     [ -z "$SOC" ] && SOC=$(getprop ro.board.platform)
+    GPU=$(dumpsys SurfaceFlinger 2>/dev/null | sed -n 's/^ *GLES: *//p' | head -1)
     ACTIVE_GAMES=$(jq -r '[.routing_rules[].pattern] | length' "$CONFIG_FILE" 2>/dev/null || echo "0")
     jq -n \
         --arg model "$MODEL" \
         --arg brand "$BRAND" \
         --arg android "$ANDROID" \
         --arg soc "$SOC" \
+        --arg gpu "$GPU" \
         --argjson active_games "${ACTIVE_GAMES:-0}" \
-        '{success: true, model: $model, brand: $brand, android: $android, soc: $soc, active_games: $active_games}'
+        '{success: true, model: $model, brand: $brand, android: $android, soc: $soc, gpu: $gpu, active_games: $active_games}'
 
 elif [ "$ACTION" = "generate_logs" ]; then
     require_jq
@@ -344,13 +293,15 @@ elif [ "$ACTION" = "generate_logs" ]; then
     [ -f "$LOG_FILE" ] && SESSION_TXT=$(tail -n 300 "$LOG_FILE" 2>/dev/null)
     [ -f "$PREV_FILE" ] && PREV_TXT=$(tail -n 150 "$PREV_FILE" 2>/dev/null)
     LOGCAT_TXT=$( (logcat -d -v time -b main,system,crash 2>/dev/null || logcat -d -v time 2>/dev/null) | grep -i "GameUnlocker" | tail -n 200 )
+    CRASH_TXT=$(sh "$MODDIR/crash-log.sh")
     DAEMON_PID=$(pgrep -x gu_controller 2>/dev/null | head -1)
     jq -n \
         --arg session "$SESSION_TXT" \
         --arg prev "$PREV_TXT" \
         --arg logcat "$LOGCAT_TXT" \
+        --arg crashes "$CRASH_TXT" \
         --arg daemon_pid "$DAEMON_PID" \
-        '{success: true, session: $session, prev: $prev, logcat: $logcat, daemon_pid: $daemon_pid}'
+        '{success: true, session: $session, prev: $prev, logcat: $logcat, crashes: $crashes, daemon_pid: $daemon_pid}'
 
 elif [ "$ACTION" = "backup_config" ]; then
     require_post
@@ -381,6 +332,9 @@ elif [ "$ACTION" = "save_logs" ]; then
         echo ""
         echo "=== Live Logcat (GameUnlocker) ==="
         (logcat -d -v time -b main,system,crash 2>/dev/null || logcat -d -v time 2>/dev/null) | grep -i "GameUnlocker" | tail -n 500
+        echo ""
+        echo "=== Game crashes ==="
+        sh "$MODDIR/crash-log.sh"
     } > "$DEST" 2>/dev/null
     if [ -s "$DEST" ]; then
         printf '{"success": true, "path": "%s"}\n' "$DEST"

@@ -12,21 +12,24 @@ MODDIR=${0%/*}
     done
     [ -f "$MODDIR/uninstalling" ] && exit 0
 
-    while [ ! -f "$MODDIR/uninstalling" ]; do
-        if [ ! -f "$MODDIR/uninstalling" ] &&
-           [ -x "$MODDIR/gu_controller" ] &&
-           ! "$MODDIR/gu_controller" --status >/dev/null 2>&1; then
-            "$MODDIR/gu_controller" </dev/null >/dev/null 2>&1 &
-            sleep 1
-            if "$MODDIR/gu_controller" --status >/dev/null 2>&1; then
-                gu_log "Service" "gu_controller daemon is responsive"
-            else
-                gu_log "Service" "ERROR: gu_controller exited during startup"
-            fi
-        elif [ ! -x "$MODDIR/gu_controller" ]; then
-            gu_log "Service" "ERROR: gu_controller binary missing or not executable"
-        fi
-        sleep 5
+    # Left behind if the WebUI was closed in the middle of a save.
+    rm -f "$MODDIR"/config.json.??????
+
+    # Zygote may only read files labelled system_file.
+    chcon u:object_r:system_file:s0 "$MODDIR/config.json" 2>/dev/null
+
+    if [ ! -x "$MODDIR/gu_controller" ]; then
+        gu_log "Service" "ERROR: gu_controller binary missing or not executable"
+        exit 1
+    fi
+
+    starts=0
+    while [ ! -f "$MODDIR/uninstalling" ] && [ "$starts" -lt 5 ]; do
+        starts=$((starts + 1))
+        gu_log "Service" "Starting gu_controller (attempt $starts)"
+        "$MODDIR/gu_controller" </dev/null >/dev/null 2>&1
+        gu_log "Service" "gu_controller exited with code $?"
+        sleep 10
     done
 ) </dev/null >/dev/null 2>&1 &
 

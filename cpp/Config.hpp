@@ -16,6 +16,8 @@ public:
 
     static bool isCpuSpoofApp(const std::string& appName);
 
+    static bool isGpuSpoofApp(const std::string& appName);
+
     static std::optional<DeviceProfile> getProfileForApp(const std::string& appName);
 private:
 

@@ -2,7 +2,7 @@
   <img src="banner.png" alt="GameUnlocker Banner" width="800">
 
   **Zygisk module for per-app device, GPU, and CPU spoofing** <br>
-  *Native ByteHook PLT/JNI spoofing with a reversible performance daemon and WebUI.*
+  *Per-app device spoofing with a reversible performance daemon and WebUI.*
 
   [![Version](https://img.shields.io/github/v/tag/yadavnikhil03/GameUnlocker?label=version&color=blue)](https://github.com/yadavnikhil03/GameUnlocker/releases/latest)
   [![Latest Downloads](https://img.shields.io/github/downloads/yadavnikhil03/GameUnlocker/latest/total?style=for-the-badge&color=orange&label=downloads)](https://github.com/yadavnikhil03/GameUnlocker/releases/latest)
@@ -33,16 +33,18 @@ GameUnlocker is a Zygisk module for Magisk, KernelSU, and APatch that spoofs dev
 ### Features
 
 - **Per-App Routing:** Assign different flagship device profiles per package (`SAMSUNG_S24_ULTRA`, `REDMAGIC_9_PRO`, `PIXEL_9_PRO`, `XIAOMI_11T_PRO`, or custom profiles).
-- **GLES & Vulkan Spoofing:** Hooks Java `GLES20`/`GLES30`/`GLES31`/`GLES32.glGetString`, native `glGetString`, `eglGetProcAddress`, `vkGetPhysicalDeviceProperties*`, `vkGetInstanceProcAddr`, and `vkGetDeviceProcAddr`.
-- **Isolated `/proc/cpuinfo` Spoofing:** Replaces the `Hardware` label for target processes while preserving the device's real CPU topology and features; uses an in-memory `memfd` without global bind mounts.
-- **Reversible Daemon IPC (`gu_controller`):** Applies Qualcomm/Adreno and `schedutil` tuning only while a whitelisted game is connected. A service watchdog restarts it after crashes; boot-scoped baselines are recovered, and a value is restored only if it still matches GameUnlocker's applied value.
-- **Dual-Mode WebUI:** Manage profiles, games, CPU-spoof lists, backups, and logs natively via KernelSU / APatch / MMRL WebUI (`ksu.exec`), or Magisk `action.sh` local `httpd` bound to loopback for a five-minute session.
+- **Unloads Before the Game Starts:** Device properties are rewritten in private memory pages of the game process, then the library is unloaded. Other apps keep seeing the real values.
+- **Optional GLES & Vulkan Spoofing:** Per-game switch, off by default. Covers `glGetString`, `eglGetProcAddress`, and `vkGetPhysicalDeviceProperties*`. The hooks stay in the game's memory, so anti-cheat can detect them.
+- **Isolated `/proc/cpuinfo` Spoofing:** Per-app switch that replaces the `Hardware` label and keeps the device's real CPU topology and features. It uses an in-memory `memfd` without bind mounts. Like GPU spoofing, it keeps hooks loaded.
+- **Reversible Performance Daemon (`gu_controller`):** Applies Adreno and `schedutil` tuning only while a configured game is in use. Phones without these controls are left as they are. Boot-scoped baselines survive a daemon crash, and a value is restored only if it still matches what GameUnlocker applied.
+- **WebUI:** Tap a game and swipe to the phone it should see. Back up your setup, exclude apps, and read logs from the same place. Opens in KernelSU, APatch, MMRL, or KSU WebUI, or in your browser through Magisk's Action button (a loopback server that closes after five minutes).
 
 ### How It Works
 
-1. **Native IPC Daemon (`gu_controller`):** Started by `common/service.sh` after `sys.boot_completed=1` on abstract socket `@gameunlocker_daemon`. `Companion.cpp` whitelists target game UIDs (`args->uid >= 10000`) via root companion IPC (`SO_PEERCRED`-verified).
+1. **Performance Daemon (`gu_controller`):** Started by `common/service.sh` after boot. The root companion hands it the uid and pid of each configured game, and the daemon follows that process until it exits. It only accepts connections from root.
 2. **Java-Level Spoofing:** During `preAppSpecialize`, `Spoofer.cpp` updates `android.os.Build` (`MANUFACTURER`, `BRAND`, `MODEL`, `DEVICE`, `PRODUCT`, `FINGERPRINT`, `BOARD`, `HARDWARE`, `SOC_MODEL`, `SOC_MANUFACTURER`) and `Build.VERSION.SECURITY_PATCH`.
-3. **Native Property, GPU & CPU Hooks:** Using ByteHook (`BYTEHOOK_MODE_AUTOMATIC`), `SysPropHook`, `GpuHook`, and `CpuInfoHook` intercept `__system_property_*`, GL/Vulkan queries, and `/proc/cpuinfo` file opens inside target apps only.
+3. **System Properties:** During `postAppSpecialize`, `PropSpoof.cpp` swaps the property pages that hold matching `ro.*` entries for private copies and edits those. `ro.hardware`, `ro.board.platform`, and `ro.product.board` keep their real values because the graphics driver loaders depend on them.
+4. **Optional GPU & CPU Hooks:** `GpuHook` and `CpuInfoHook` use ByteHook (`BYTEHOOK_MODE_AUTOMATIC`) and are installed only for games that have them turned on.
 
 ### Requirements
 
@@ -75,25 +77,15 @@ Device profiles spoof Android release strings, but the numeric SDK/API level rem
 
 ### Building from Source
 
-#### Prerequisites
-- Android NDK `r27c` and CMake `3.22+`
-- `jq-linux-arm64` / `jq-linux-armhf` binaries (fetched automatically in CI)
+You need Android NDK `r27c`, CMake 3.22 or newer, Ninja, `curl`, and `zip`.
 
-#### Build Native Libraries & Daemon
 ```bash
-cmake -B build/arm64-v8a -S cpp \
-  -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
-  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-21 -DCMAKE_BUILD_TYPE=Release
-cmake --build build/arm64-v8a -j
-
-cmake -B build/armeabi-v7a -S cpp \
-  -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
-  -DANDROID_ABI=armeabi-v7a -DANDROID_PLATFORM=android-21 -DCMAKE_BUILD_TYPE=Release
-cmake --build build/armeabi-v7a -j
+export ANDROID_NDK=/path/to/android-ndk-r27c
+bash .github/scripts/check.sh     # scripts, WebUI, config, and version numbers
+bash .github/scripts/package.sh   # both ABIs, ZIP is saved in build/
 ```
 
-#### Packaging
-See `.github/workflows/build.yml` for the full release ZIP layout. Keep LF line endings on all `.sh` files.
+GitHub Actions runs the same two scripts on every push and for every release. Keep LF line endings on all `.sh` files.
 
 ### Credits & License
 

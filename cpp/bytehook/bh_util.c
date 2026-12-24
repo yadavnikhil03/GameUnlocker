@@ -43,11 +43,18 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-#define PAGE_START(addr) ((addr) & (uintptr_t)PAGE_MASK)
+// The page size is 16K on some arm64 devices since Android 15, PAGE_SIZE can't be used here.
+static uintptr_t bh_util_page_size(void) {
+  static uintptr_t page_size = 0;
+  if (__predict_false(0 == page_size)) page_size = (uintptr_t)getpagesize();
+  return page_size;
+}
+
+#define PAGE_START(addr) ((addr) & ~(bh_util_page_size() - 1))
 
 int bh_util_set_addr_protect(void *addr, int prot) {
   uintptr_t start_addr = PAGE_START((uintptr_t)addr);
-  uintptr_t end_addr = PAGE_START((uintptr_t)addr + sizeof(uintptr_t) - 1) + PAGE_SIZE;
+  uintptr_t end_addr = PAGE_START((uintptr_t)addr + sizeof(uintptr_t) - 1) + bh_util_page_size();
   size_t size = end_addr - start_addr;
 
   if (0 != mprotect((void *)start_addr, size, prot)) return -1;
@@ -56,7 +63,7 @@ int bh_util_set_addr_protect(void *addr, int prot) {
 
 int bh_util_set_protect(void *start, void *end, int prot) {
   uintptr_t start_addr = PAGE_START((uintptr_t)start);
-  uintptr_t end_addr = PAGE_START((uintptr_t)end - 1) + PAGE_SIZE;
+  uintptr_t end_addr = PAGE_START((uintptr_t)end - 1) + bh_util_page_size();
   size_t size = end_addr - start_addr;
 
   if (0 != mprotect((void *)start_addr, size, prot)) return -1;

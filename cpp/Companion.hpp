@@ -1,19 +1,17 @@
 #pragma once
 #include "context.hpp"
-#include <string>
 #include <sys/types.h>
 
 namespace gameunlocker {
 
 class CompanionManager {
 public:
-    explicit CompanionManager(const Context& ctx);
+    explicit CompanionManager(const Context& ctx) : ctx_(ctx) {}
 
-    bool whitelistDaemon(uid_t targetUid) const;
+    // Asks the root daemon to follow this process and tune while it is in use.
+    bool startSession(uid_t uid) const;
 private:
     const Context& ctx_;
-
-    bool executeCompanionCommand(const std::string& command) const;
 };
 
 void companionHandler(int fd);
