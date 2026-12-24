@@ -4,16 +4,23 @@ This project includes ideas and implementation patterns inspired by:
 
 - COPG (Call Of PUBG Gaming) by AlirezaParsi
   - Repository: https://github.com/AlirezaParsi/COPG
-- Samsung and Xiaomi profile icons from Simple Icons
-  - Repository: https://github.com/simple-icons/simple-icons
-  - License: CC0 1.0 Universal
-- Google G profile mark
-  - Source: https://about.google/intl/us_en/brand-resource-center/
+- ByteHook 1.0.10 (`cpp/bytehook`), with a local change for 16 KB pages
+  - Repository: https://github.com/bytedance/bhook
+  - License: MIT
+- JSON for Modern C++ (`cpp/include/nlohmann`)
+  - Repository: https://github.com/nlohmann/json
+  - License: MIT
+- jq (bundled in release ZIPs)
+  - Repository: https://github.com/jqlang/jq
+  - License: MIT
+- Archivo font (`webroot/assets/fonts`)
+  - Repository: https://github.com/Omnibus-Type/Archivo
+  - License: SIL Open Font License 1.1
 
 ## Attribution
 
 The core Zygisk spoofing approach in this project was inspired by COPG and has been adapted for this module's use case.
-The Samsung and Xiaomi SVG profile marks are sourced from Simple Icons. The Google G image is the official full-color mark from Google's Brand Resource Center. Manufacturer names and marks remain the property of their respective owners; no endorsement is implied.
+Manufacturer and phone names remain the property of their respective owners; no endorsement is implied.
 
 ## License Responsibility
 

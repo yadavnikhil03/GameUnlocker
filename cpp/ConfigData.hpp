@@ -2,7 +2,6 @@
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
-#include <optional>
 
 namespace gameunlocker {
 struct DeviceProfile {
@@ -18,8 +17,6 @@ struct DeviceProfile {
     std::string product;
 
     std::string fingerprint;
-
-    std::optional<std::string> brand_for_device;
 
     std::string board;           
 
@@ -46,5 +43,7 @@ struct GameUnlockerConfig {
     std::unordered_set<std::string> blacklistedApps;
 
     std::unordered_set<std::string> cpuSpoofApps;
+
+    std::unordered_set<std::string> gpuSpoofApps;
 };
 } 

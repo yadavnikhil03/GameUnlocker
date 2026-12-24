@@ -1,5 +1,27 @@
 # Changelog
 
+## v2.3.0-beta.3 (Beta 3)
+
+### Fixed
+- Native hooks did nothing on Android 14 QPR2 and newer because ByteHook could not initialize there. They also failed on devices with 16 KB pages.
+- Vulkan and EGL could fail to load in spoofed games, because the board and hardware properties they use to find the GPU driver were spoofed too.
+- Choosing a new profile for a game that was already in the list reported success but kept the old profile.
+- Games with GPU or CPU spoofing could crash at launch, because ByteHook and the Zygisk loader changed the same memory pages.
+- GPU spoofing told games they had an Adreno chip on phones with a Mali, PowerVR, or Xclipse GPU, which can crash them when graphics settings change. The GPU name is now only changed to another model of the same family, and Android's own libraries always see the real one.
+- Performance mode set `swappiness` to 5, which could get large games killed when memory ran low. Memory settings are no longer changed.
+- Updating the module could skip merging new default profiles into your config.
+- Getting shared profiles reset the profile you had chosen for each game, and failed on phones without `curl` or `wget`.
+- Performance mode stayed on while the game was in the background. It now follows the foreground app.
+- A performance value adjusted by the kernel driver was not restored after the game closed.
+
+### Changed
+- Device properties are now changed in the game's own memory and the module unloads before the game starts. Nothing stays loaded unless GPU or CPU spoofing is on for that game.
+- **GPU spoofing is off by default.** Turn it on per game with the Graphics name switch. It stays in the game's memory, so anti-cheat can detect it, and a GPU that differs from yours can cause graphics problems.
+- New WebUI with three pages: Games, Phones, and Settings. Tap a game, swipe to the phone it should see, and turn GPU or CPU spoofing on or off, without typing package names. Games you haven't installed are folded away.
+- Games no longer connect to the performance daemon. The root side follows the game process instead.
+- The log now has a Crashes tab, and saved logs include recent crashes of your games.
+- Updated ByteHook to 1.0.10 and jq to 1.8.2.
+
 ## v2.3.0-beta.2 (Beta 2)
 
 ### Stability

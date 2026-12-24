@@ -19,7 +19,7 @@ MOD_VER=$(unzip -p "$ZIPFILE" module.prop 2>/dev/null | grep '^version=' | cut -
 
 print_modname() {
   ui_print "**********************************"
-  ui_print "  Game Unlocker ${MOD_VER:-v2.3.0-beta.2}"
+  ui_print "  Game Unlocker ${MOD_VER:-v2.3.0-beta.3}"
   ui_print "**********************************"
   ui_print "- Device  : $Market_Name ($Model / $Device)"
   ui_print "- Android : $Android (SDK $Android_SDK)"
@@ -47,11 +47,9 @@ check_root() {
     command -v ksud   >/dev/null 2>&1 && { sol="KernelSU"; count=$((count + 1)); }
     command -v magisk >/dev/null 2>&1 && { sol="Magisk";   count=$((count + 1)); }
     if [ "$count" -gt 1 ]; then
-      ui_print "! Multiple root binaries in PATH and no installer env var set."
-      abort
+      return 1
     elif [ "$count" -eq 0 ]; then
-      ui_print "! No supported root solution found (Magisk/KSU/APatch)."
-      abort
+      return 1
     fi
   fi
   echo "$sol"
@@ -82,7 +80,10 @@ check_zygisk_implementation() {
 
 print_modname
 
-ROOT_SOL=$(check_root)
+ROOT_SOL=$(check_root) || {
+  ui_print "! Could not tell which root solution is active (Magisk/KSU/APatch)."
+  abort
+}
 ui_print "- Root: $ROOT_SOL"
 
 check_zygisk_implementation
@@ -126,6 +127,9 @@ case "$CPU_ABI" in
     ;;
 esac
 
+# Needed for the config merge below; ZIP tools may drop the executable bit.
+chmod 0755 "$MODPATH/jq" 2>/dev/null
+
 mv "$MODPATH"/common/* "$MODPATH/" 2>/dev/null || true
 rmdir "$MODPATH/common" 2>/dev/null || true
 touch "$MODPATH/skip_mount" 2>/dev/null || true
@@ -144,7 +148,8 @@ if [ -f "$OLD_CFG" ] && [ -f "$MODPATH/config.json" ]; then
         cpu_spoof: {
           blacklist: (((.[0].cpu_spoof.blacklist // []) + (.[1].cpu_spoof.blacklist // [])) | unique),
           with_cpu: (((.[0].cpu_spoof.with_cpu // []) + (.[1].cpu_spoof.with_cpu // [])) | unique)
-        }
+        },
+        gpu_spoof: (((.[0].gpu_spoof // []) + (.[1].gpu_spoof // [])) | unique)
       }
     ' "$OLD_CFG" "$MODPATH/config.json" > "$TMP_CFG" 2>/dev/null && [ -s "$TMP_CFG" ]; then
       mv "$TMP_CFG" "$MODPATH/config.json"
@@ -178,7 +183,7 @@ for bin in gu_controller jq; do
 done
 [ -f "$MODPATH/webroot/cgi-bin/api.sh" ] && set_perm "$MODPATH/webroot/cgi-bin/api.sh" 0 0 0755
 
-for sh in service.sh post-fs-data.sh action.sh uninstall.sh; do
+for sh in service.sh post-fs-data.sh action.sh uninstall.sh crash-log.sh; do
   [ -f "$MODPATH/$sh" ] && set_perm "$MODPATH/$sh" 0 0 0755
 done
 

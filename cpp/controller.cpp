@@ -1,17 +1,15 @@
-#include <iostream>
 #include <string>
 #include <vector>
 #include <thread>
 #include <mutex>
-#include <atomic>
 #include <cstring>
 #include <cerrno>
 #include <cstdlib>
 #include <unistd.h>
 #include <sys/socket.h>
-#include <sys/un.h>
-#include <sys/system_properties.h>
+#include <sys/syscall.h>
 #include <poll.h>
+#include <signal.h>
 #include <android/log.h>
 #include <fcntl.h>
 #include <csignal>
@@ -22,6 +20,7 @@
 #include <sys/stat.h>
 #include <unordered_set>
 #include <utility>
+#include "DaemonSocket.hpp"
 #include "SelinuxCompat.hpp"
 
 #define LOG_TAG "GameUnlocker"
@@ -69,23 +68,25 @@ static void daemonLog(int prio, const char* fmt, ...) {
 #define LOGI(...) daemonLog(ANDROID_LOG_INFO,  __VA_ARGS__)
 #define LOGE(...) daemonLog(ANDROID_LOG_ERROR, __VA_ARGS__)
 #define LOGW(...) daemonLog(ANDROID_LOG_WARN,  __VA_ARGS__)
-#define SOCKET_NAME "@gameunlocker_daemon"
-#define MAX_SYSFS_PATH 256
 
-static std::atomic<int>   g_active_clients(0);
-static std::unordered_set<uid_t> g_whitelisted_uids;
-static std::mutex         g_uid_mutex;
+#ifndef __NR_pidfd_open
+#define __NR_pidfd_open 434
+#endif
+
+static constexpr int kSessionPollMs = 3000;
+// Foreground is 0, visible 100 and perceptible 200; the previous app gets 700.
+static constexpr int kMaxActiveOomScore = 200;
+
+static int                g_active_sessions = 0;
 static std::mutex         g_perf_mutex;
 static bool               g_perf_active = false;
 static bool               g_shutting_down = false;
 static volatile std::sig_atomic_t g_stop_requested = 0;
 
 struct PerfBaselineEntry {
-    char kind;
     std::string key;
     std::string saved;
     std::string applied;
-    bool armed = true;
 };
 
 static std::vector<PerfBaselineEntry> g_perf_baseline;
@@ -93,40 +94,6 @@ static constexpr const char* PERF_BASELINE_PATH = "/data/adb/gameunlocker/perf_b
 
 static void handleStopSignal(int) {
     g_stop_requested = 1;
-}
-
-static std::string getProp(const char* name) {
-    char value[PROP_VALUE_MAX] = {0};
-    __system_property_get(name, value);
-    return std::string(value);
-}
-
-static bool setPropSafe(const char* name, const char* value) {
-    if (__system_property_set(name, value) != 0) {
-        LOGW("__system_property_set failed for %s", name);
-        return false;
-    }
-    return true;
-}
-
-static bool isQualcomm() {
-
-    std::string hw = getProp("ro.hardware");
-
-    static const char* const QTI_HW[] = {
-        "qcom", "kalama", "taro", "lahaina", "shima", "crow",
-        "cape", "uksi", "napa", "pineapple", "sun", nullptr
-    };
-    for (int i = 0; QTI_HW[i]; ++i) {
-        if (hw.find(QTI_HW[i]) != std::string::npos) return true;
-    }
-
-    std::string board = getProp("ro.board.platform");
-    if (!board.empty() && (board[0] == 's' || board.find("msm") == 0 ||
-                            board.find("qcom") == 0)) {
-        return true;
-    }
-    return false;
 }
 
 static std::string findKgslPath() {
@@ -231,14 +198,8 @@ static std::vector<std::string> splitFields(const std::string& line) {
     return fields;
 }
 
-static bool isAllowedBaselineTarget(char kind, const std::string& key) {
-    if (kind == 'P') {
-        return key == "vendor.gpu.mode" ||
-               key == "vendor.thermal.gaming.mode" ||
-               key == "debug.adreno.gov";
-    }
-    if (kind != 'F') return false;
-
+static bool isAllowedBaselineTarget(const std::string& key) {
+    // Older versions changed this one. Kept so that their saved baseline can still be restored.
     if (key == "/proc/sys/vm/swappiness") return true;
     for (int i = 0; i < 8; ++i) {
         char path[160];
@@ -292,18 +253,14 @@ static bool writeBaselineState(const std::vector<PerfBaselineEntry>& entries) {
         return false;
     }
 
-    std::string contents = "GU_PERF_BASELINE_V1\t" + encodeHex(bootId) + "\n";
+    std::string contents = "GU_PERF_BASELINE_V2\t" + encodeHex(bootId) + "\n";
     for (const auto& entry : entries) {
-        if (!isAllowedBaselineTarget(entry.kind, entry.key)) return false;
-        contents.push_back(entry.kind);
-        contents.push_back('\t');
+        if (!isAllowedBaselineTarget(entry.key)) return false;
         contents += entry.key;
         contents.push_back('\t');
         contents += encodeHex(entry.saved);
         contents.push_back('\t');
         contents += encodeHex(entry.applied);
-        contents.push_back('\t');
-        contents.push_back(entry.armed ? '1' : '0');
         contents.push_back('\n');
     }
 
@@ -337,39 +294,33 @@ static bool writeBaselineState(const std::vector<PerfBaselineEntry>& entries) {
     return true;
 }
 
-static bool parseBaselineState(const std::string& contents, std::string& bootId,
-                               std::vector<PerfBaselineEntry>& entries) {
-    size_t firstNewline = contents.find('\n');
-    if (firstNewline == std::string::npos) return false;
-    std::vector<std::string> header = splitFields(contents.substr(0, firstNewline));
-    if (header.size() != 2 || header[0] != "GU_PERF_BASELINE_V1" ||
-        !decodeHex(header[1], bootId) || bootId.empty()) {
-        return false;
-    }
+static bool parseBaselineBootId(const std::string& contents, std::string& bootId) {
+    size_t newline = contents.find('\n');
+    if (newline == std::string::npos) return false;
+    std::vector<std::string> header = splitFields(contents.substr(0, newline));
+    return header.size() == 2 && header[0].rfind("GU_PERF_BASELINE_", 0) == 0 &&
+           decodeHex(header[1], bootId) && !bootId.empty();
+}
 
+static bool parseBaselineEntries(const std::string& contents, std::vector<PerfBaselineEntry>& entries) {
     entries.clear();
     std::unordered_set<std::string> seen;
-    size_t start = firstNewline + 1;
+    size_t start = contents.find('\n') + 1;
     while (start < contents.size()) {
         size_t end = contents.find('\n', start);
         if (end == std::string::npos) end = contents.size();
-        if (end == start) return false;
         std::vector<std::string> fields = splitFields(contents.substr(start, end - start));
-        if (fields.size() != 5 || fields[0].size() != 1 ||
-            (fields[4] != "0" && fields[4] != "1")) {
-            return false;
-        }
+        if (fields.size() != 3) return false;
+
         PerfBaselineEntry entry;
-        entry.kind = fields[0][0];
-        entry.key = fields[1];
-        entry.armed = fields[4] == "1";
-        if (!isAllowedBaselineTarget(entry.kind, entry.key) ||
-            !decodeHex(fields[2], entry.saved) ||
-            !decodeHex(fields[3], entry.applied) ||
-            entry.saved.size() > 1024 || entry.applied.size() > 1024) {
+        entry.key = fields[0];
+        if (!isAllowedBaselineTarget(entry.key) ||
+            !decodeHex(fields[1], entry.saved) ||
+            !decodeHex(fields[2], entry.applied) ||
+            entry.saved.size() > 1024 || entry.applied.size() > 1024 ||
+            !seen.insert(entry.key).second) {
             return false;
         }
-        if (!seen.insert(std::string(1, entry.kind) + ":" + entry.key).second) return false;
         entries.push_back(std::move(entry));
         if (entries.size() > 32) return false;
         start = end + 1;
@@ -380,22 +331,15 @@ static bool parseBaselineState(const std::string& contents, std::string& bootId,
 static bool restoreBaselineEntries(const std::vector<PerfBaselineEntry>& entries) {
     bool complete = true;
     for (const auto& entry : entries) {
-        if (!entry.armed || entry.saved == entry.applied) continue;
+        if (entry.saved == entry.applied) continue;
 
-        std::string current;
-        if (entry.kind == 'P') {
-            current = getProp(entry.key.c_str());
-        } else {
-            char buffer[2048] = {0};
-            if (!gameunlocker::selinux::safe_sysfs_read(
-                    entry.key.c_str(), buffer, sizeof(buffer))) {
-                if (access(entry.key.c_str(), F_OK) == 0) {
-                    LOGW("Cannot read performance value during restore: %s", entry.key.c_str());
-                    complete = false;
-                }
-                continue;
+        char current[2048] = {0};
+        if (!gameunlocker::selinux::safe_sysfs_read(entry.key.c_str(), current, sizeof(current))) {
+            if (access(entry.key.c_str(), F_OK) == 0) {
+                LOGW("Cannot read performance value during restore: %s", entry.key.c_str());
+                complete = false;
             }
-            current = buffer;
+            continue;
         }
 
         if (current == entry.saved) continue;
@@ -404,16 +348,11 @@ static bool restoreBaselineEntries(const std::vector<PerfBaselineEntry>& entries
             continue;
         }
 
-        if (entry.kind == 'P') {
-            if (!setPropSafe(entry.key.c_str(), entry.saved.c_str())) complete = false;
-        } else {
-            auto result = gameunlocker::selinux::safe_sysfs_write(
-                entry.key.c_str(), entry.saved.c_str());
-            if (result != gameunlocker::selinux::SysfsWriteResult::OK &&
-                result != gameunlocker::selinux::SysfsWriteResult::SKIPPED) {
-                LOGW("Cannot restore performance value: %s", entry.key.c_str());
-                complete = false;
-            }
+        auto result = gameunlocker::selinux::safe_sysfs_write(entry.key.c_str(), entry.saved.c_str());
+        if (result != gameunlocker::selinux::SysfsWriteResult::OK &&
+            result != gameunlocker::selinux::SysfsWriteResult::SKIPPED) {
+            LOGW("Cannot restore performance value: %s", entry.key.c_str());
+            complete = false;
         }
     }
     return complete;
@@ -429,8 +368,7 @@ static bool restorePersistedBaseline() {
     }
 
     std::string savedBootId;
-    std::vector<PerfBaselineEntry> entries;
-    if (!parseBaselineState(contents, savedBootId, entries)) {
+    if (!parseBaselineBootId(contents, savedBootId)) {
         LOGE("Persisted performance baseline is invalid; refusing unsafe restore");
         return false;
     }
@@ -447,6 +385,11 @@ static bool restorePersistedBaseline() {
         LOGI("Discarded performance baseline from a previous boot");
         return true;
     }
+    std::vector<PerfBaselineEntry> entries;
+    if (!parseBaselineEntries(contents, entries)) {
+        LOGE("Persisted performance baseline is invalid; refusing unsafe restore");
+        return false;
+    }
     if (!restoreBaselineEntries(entries)) return false;
     if (unlink(PERF_BASELINE_PATH) != 0 && errno != ENOENT) {
         LOGE("Could not remove restored performance baseline: %s", strerror(errno));
@@ -455,25 +398,11 @@ static bool restorePersistedBaseline() {
     return true;
 }
 
-static int daemonSocketAddress(struct sockaddr_un& addr) {
-    addr = {};
-    addr.sun_family = AF_UNIX;
-    addr.sun_path[0] = '\0';
-    strncpy(addr.sun_path + 1, &SOCKET_NAME[1], sizeof(addr.sun_path) - 2);
-    return static_cast<int>(
-        offsetof(struct sockaddr_un, sun_path) + strlen(&SOCKET_NAME[1]) + 1
-    );
-}
-
 static bool daemonIsRunning() {
-    int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    int fd = gameunlocker::connectDaemon();
     if (fd < 0) return false;
-
-    struct sockaddr_un addr{};
-    int addr_len = daemonSocketAddress(addr);
-    bool running = connect(fd, reinterpret_cast<sockaddr*>(&addr), addr_len) == 0;
     close(fd);
-    return running;
+    return true;
 }
 
 static void applyPerfModeLocked() {
@@ -484,66 +413,52 @@ static void applyPerfModeLocked() {
     }
 
     g_perf_baseline.clear();
-    auto addProperty = [](const char* name, const char* applied, bool armed = true) {
-        g_perf_baseline.push_back({'P', name, getProp(name), applied, armed});
-    };
     auto addSysfs = [](const std::string& path, const std::string& applied) {
         char current[128] = {0};
         if (!gameunlocker::selinux::safe_sysfs_read(path.c_str(), current, sizeof(current))) {
             return false;
         }
-        g_perf_baseline.push_back({'F', path, current, applied, true});
+        g_perf_baseline.push_back({path, current, applied});
         return true;
     };
 
-    std::string governorPath;
-    if (isQualcomm()) {
-        addProperty("vendor.gpu.mode", "performance");
-        addProperty("vendor.thermal.gaming.mode", "1");
+    std::string kgsl = findKgslPath();
+    if (!kgsl.empty()) {
+        char buf[64] = {0};
+        addSysfs(kgsl + "/devfreq/governor", "performance");
 
-        std::string kgsl = findKgslPath();
-        if (!kgsl.empty()) {
-            char buf[64] = {0};
-            governorPath = kgsl + "/devfreq/governor";
-            if (addSysfs(governorPath, "performance")) {
-                addProperty("debug.adreno.gov", "performance", false);
-            } else {
-                governorPath.clear();
-            }
-
-            std::string minFreqPath = kgsl + "/devfreq/min_freq";
-            if (gameunlocker::selinux::safe_sysfs_read(minFreqPath.c_str(), buf, sizeof(buf))) {
-                const std::string savedMinFreq = buf;
-                std::string maxFreqPath = kgsl + "/devfreq/max_freq";
-                std::string availablePath = kgsl + "/devfreq/available_frequencies";
-                if (gameunlocker::selinux::safe_sysfs_read(maxFreqPath.c_str(), buf, sizeof(buf))) {
-                    long maxFreq = std::strtol(buf, nullptr, 10);
-                    char available[512] = {0};
-                    if (maxFreq > 0 &&
-                        gameunlocker::selinux::safe_sysfs_read(
-                            availablePath.c_str(), available, sizeof(available))) {
-                        long target = maxFreq / 2;
-                        long chosen = 0;
-                        char* token = std::strtok(available, " \t\n");
-                        while (token) {
-                            long frequency = std::strtol(token, nullptr, 10);
-                            if (frequency >= target && frequency <= maxFreq &&
-                                (chosen == 0 || frequency < chosen)) {
-                                chosen = frequency;
-                            }
-                            token = std::strtok(nullptr, " \t\n");
+        std::string minFreqPath = kgsl + "/devfreq/min_freq";
+        if (gameunlocker::selinux::safe_sysfs_read(minFreqPath.c_str(), buf, sizeof(buf))) {
+            const std::string savedMinFreq = buf;
+            std::string maxFreqPath = kgsl + "/devfreq/max_freq";
+            std::string availablePath = kgsl + "/devfreq/available_frequencies";
+            if (gameunlocker::selinux::safe_sysfs_read(maxFreqPath.c_str(), buf, sizeof(buf))) {
+                long maxFreq = std::strtol(buf, nullptr, 10);
+                char available[512] = {0};
+                if (maxFreq > 0 &&
+                    gameunlocker::selinux::safe_sysfs_read(
+                        availablePath.c_str(), available, sizeof(available))) {
+                    long target = maxFreq / 2;
+                    long chosen = 0;
+                    char* token = std::strtok(available, " \t\n");
+                    while (token) {
+                        long frequency = std::strtol(token, nullptr, 10);
+                        if (frequency >= target && frequency <= maxFreq &&
+                            (chosen == 0 || frequency < chosen)) {
+                            chosen = frequency;
                         }
-                        if (chosen > 0) {
-                            g_perf_baseline.push_back(
-                                {'F', minFreqPath, savedMinFreq, std::to_string(chosen), true});
-                        }
+                        token = std::strtok(nullptr, " \t\n");
+                    }
+                    if (chosen > 0) {
+                        g_perf_baseline.push_back(
+                            {minFreqPath, savedMinFreq, std::to_string(chosen)});
                     }
                 }
             }
-
-            addSysfs(kgsl + "/idle_timer", "80");
-            LOGI("Adreno performance mode prepared (%s)", kgsl.c_str());
         }
+
+        addSysfs(kgsl + "/idle_timer", "80");
+        LOGI("Adreno performance mode prepared (%s)", kgsl.c_str());
     }
     for (int i = 0; i < 8; ++i) {
         char path[128];
@@ -551,18 +466,14 @@ static void applyPerfModeLocked() {
         snprintf(path, sizeof(path),
                  "/sys/devices/system/cpu/cpufreq/policy%d/schedutil/up_rate_limit_us", i);
         if (gameunlocker::selinux::safe_sysfs_read(path, buf, sizeof(buf))) {
-            g_perf_baseline.push_back({'F', path, buf, "500", true});
+            g_perf_baseline.push_back({path, buf, "500"});
         }
 
         snprintf(path, sizeof(path),
                  "/sys/devices/system/cpu/cpufreq/policy%d/schedutil/down_rate_limit_us", i);
         if (gameunlocker::selinux::safe_sysfs_read(path, buf, sizeof(buf))) {
-            g_perf_baseline.push_back({'F', path, buf, "20000", true});
+            g_perf_baseline.push_back({path, buf, "20000"});
         }
-    }
-    char swap_buf[32] = {0};
-    if (gameunlocker::selinux::safe_sysfs_read("/proc/sys/vm/swappiness", swap_buf, sizeof(swap_buf))) {
-        g_perf_baseline.push_back({'F', "/proc/sys/vm/swappiness", swap_buf, "5", true});
     }
 
     if (g_perf_baseline.empty()) {
@@ -576,33 +487,20 @@ static void applyPerfModeLocked() {
     }
 
     g_perf_active = true;
-    LOGI("Applying performance mode (active_clients=%d)", g_active_clients.load());
+    LOGI("Applying performance mode");
+    bool adjusted = false;
     for (auto& entry : g_perf_baseline) {
-        if (!entry.armed) continue;
-        if (entry.kind == 'P') {
-            if (entry.key == "debug.adreno.gov") continue;
-            setPropSafe(entry.key.c_str(), entry.applied.c_str());
-            continue;
+        gameunlocker::selinux::safe_sysfs_write(entry.key.c_str(), entry.applied.c_str());
+        // Drivers may clamp the value. Remember what stuck, restore compares against it.
+        char actual[128] = {0};
+        if (gameunlocker::selinux::safe_sysfs_read(entry.key.c_str(), actual, sizeof(actual)) &&
+            entry.applied != actual) {
+            entry.applied = actual;
+            adjusted = true;
         }
-
-        auto result = gameunlocker::selinux::safe_sysfs_write(
-            entry.key.c_str(), entry.applied.c_str());
-        if (entry.key == governorPath &&
-            result == gameunlocker::selinux::SysfsWriteResult::DENIED) {
-            LOGW("Cannot set Adreno governor (SELinux). Using props fallback.");
-            for (auto& fallback : g_perf_baseline) {
-                if (fallback.kind == 'P' && fallback.key == "debug.adreno.gov") {
-                    fallback.armed = true;
-                    if (writeBaselineState(g_perf_baseline)) {
-                        setPropSafe(fallback.key.c_str(), fallback.applied.c_str());
-                    } else {
-                        fallback.armed = false;
-                        LOGE("Adreno property fallback skipped because its baseline could not be saved");
-                    }
-                    break;
-                }
-            }
-        }
+    }
+    if (adjusted && !writeBaselineState(g_perf_baseline)) {
+        LOGW("Could not update the saved performance baseline");
     }
 }
 
@@ -613,7 +511,7 @@ static void restorePerfModeLocked() {
     }
     g_perf_active = false;
 
-    LOGI("Restoring baseline (active_clients=%d)", g_active_clients.load());
+    LOGI("Restoring baseline");
     bool restored = restoreBaselineEntries(g_perf_baseline);
     bool removed = restored &&
                    (unlink(PERF_BASELINE_PATH) == 0 || errno == ENOENT);
@@ -624,106 +522,100 @@ static void restorePerfModeLocked() {
     }
 }
 
+static bool parseNumber(const char* text, char terminator, long& value, const char** rest = nullptr) {
+    if (!std::isdigit(static_cast<unsigned char>(*text))) return false;
+    char* end = nullptr;
+    errno = 0;
+    value = std::strtol(text, &end, 10);
+    if (errno != 0 || *end != terminator) return false;
+    if (rest) *rest = end + 1;
+    return true;
+}
+
+static bool readProcFile(pid_t pid, const char* name, std::string& out) {
+    char path[64];
+    snprintf(path, sizeof(path), "/proc/%d/%s", pid, name);
+    return readSmallFile(path, out, 4096);
+}
+
+// Field 22 of /proc/<pid>/stat, tells a reused pid apart on kernels without pidfd.
+static std::string processStartTime(pid_t pid) {
+    std::string stat;
+    if (!readProcFile(pid, "stat", stat)) return {};
+    size_t pos = stat.rfind(')');
+    for (int field = 2; field < 22 && pos != std::string::npos; ++field) {
+        pos = stat.find(' ', pos + 1);
+    }
+    if (pos == std::string::npos) return {};
+    return stat.substr(pos + 1, stat.find(' ', pos + 1) - pos - 1);
+}
+
+static bool isInUse(pid_t pid) {
+    std::string score;
+    return readProcFile(pid, "oom_score_adj", score) && std::atoi(score.c_str()) <= kMaxActiveOomScore;
+}
+
+static void setSessionActive(uid_t uid, bool active) {
+    std::lock_guard<std::mutex> lock(g_perf_mutex);
+    if (g_shutting_down) return;
+    if (active) {
+        if (g_active_sessions++ == 0) applyPerfModeLocked();
+    } else {
+        if (--g_active_sessions == 0) restorePerfModeLocked();
+    }
+    LOGI("uid %u %s, active sessions: %d", static_cast<unsigned>(uid),
+         active ? "in use" : "idle", g_active_sessions);
+}
+
+// Follows a game until it exits and keeps the tuning on only while it is in use.
+static void trackSession(uid_t uid, pid_t pid) {
+    const std::string startTime = processStartTime(pid);
+    if (startTime.empty()) return;
+
+    const int pidFd = static_cast<int>(syscall(__NR_pidfd_open, pid, 0));
+    bool active = false;
+    while (true) {
+        const bool inUse = isInUse(pid);
+        if (inUse != active) {
+            active = inUse;
+            setSessionActive(uid, active);
+        }
+
+        // poll() ignores a negative fd, which leaves a plain timeout.
+        struct pollfd exitPoll{pidFd, POLLIN, 0};
+        const int ready = poll(&exitPoll, 1, kSessionPollMs);
+        if (ready > 0 || (ready < 0 && errno != EINTR)) break;
+        if (pidFd < 0 && processStartTime(pid) != startTime) break;
+    }
+    if (active) setSessionActive(uid, false);
+    if (pidFd >= 0) close(pidFd);
+}
+
 static void handleClient(int client_fd) {
-    struct ucred ucred{};
-    socklen_t ucred_len = sizeof(ucred);
-    if (getsockopt(client_fd, SOL_SOCKET, SO_PEERCRED, &ucred, &ucred_len) < 0) {
-        LOGE("getsockopt SO_PEERCRED failed: %s", strerror(errno));
-        close(client_fd);
-        return;
-    }
-    char buf[512];
-    ssize_t bytes = read(client_fd, buf, sizeof(buf) - 1);
-    if (bytes <= 0) {
-        close(client_fd);
-        return;
-    }
-    buf[bytes] = '\0';
-    if (bytes > 0 && buf[bytes - 1] == '\n') buf[bytes - 1] = '\0';
-
-    std::string command(buf);
-    if (command.rfind("WHITELIST:", 0) == 0) {
-        if (ucred.uid != 0) {
-            LOGW("Non-root (uid %d) attempted WHITELIST — rejected", ucred.uid);
-            close(client_fd);
-            return;
-        }
-        std::string uidStr = command.substr(10);
-        bool valid = !uidStr.empty();
-        for (char c : uidStr) {
-            if (!std::isdigit(static_cast<unsigned char>(c))) { valid = false; break; }
-        }
-        if (!valid) {
-            LOGE("Invalid UID in WHITELIST command: %s", command.c_str());
-            close(client_fd);
-            return;
-        }
-        errno = 0;
-        char* endptr = nullptr;
-        unsigned long parsed = std::strtoul(uidStr.c_str(), &endptr, 10);
-        if (errno != 0 || endptr == uidStr.c_str() || *endptr != '\0') {
-            LOGE("Invalid UID in WHITELIST command: %s", command.c_str());
-            close(client_fd);
-            return;
-        }
-        uid_t target_uid = static_cast<uid_t>(parsed);
-        if (target_uid < 10000) {
-            LOGW("Rejected non-app UID in WHITELIST command: %u", (unsigned)target_uid);
-            close(client_fd);
-            return;
-        }
-        {
-            std::lock_guard<std::mutex> lock(g_uid_mutex);
-            g_whitelisted_uids.insert(target_uid);
-            LOGI("Whitelisted UID: %u", (unsigned)target_uid);
-        }
-        close(client_fd);
-        return;
-    }
-    if (command == "CONNECT") {
-        bool allowed = (ucred.uid == 0);
-        if (!allowed) {
-
-            std::lock_guard<std::mutex> lock(g_uid_mutex);
-            allowed = g_whitelisted_uids.count(ucred.uid) > 0;
-        }
-        if (!allowed) {
-            LOGW("Unauthorized CONNECT from uid %u", (unsigned)ucred.uid);
-            close(client_fd);
-            return;
-        }
-        int active_sessions;
-        {
-            std::lock_guard<std::mutex> lock(g_perf_mutex);
-            if (g_shutting_down) {
-                close(client_fd);
-                return;
-            }
-            if (g_active_clients.fetch_add(1) == 0) {
-                applyPerfModeLocked();
-            }
-            active_sessions = g_active_clients.load();
-        }
-        LOGI("Game connected (uid=%u). Active sessions: %d",
-             (unsigned)ucred.uid, active_sessions);
-        char ping[16];
-        while (read(client_fd, ping, sizeof(ping)) > 0) {}
-
-        int remaining;
-        {
-            std::lock_guard<std::mutex> lock(g_perf_mutex);
-            remaining = g_active_clients.fetch_sub(1) - 1;
-            if (remaining == 0) {
-                restorePerfModeLocked();
-            }
-        }
-        LOGI("Game disconnected (uid=%u). Remaining sessions: %d",
-             (unsigned)ucred.uid, remaining);
-        close(client_fd);
-        return;
-    }
-    LOGW("Unknown command from uid=%u: %s", (unsigned)ucred.uid, command.c_str());
+    struct ucred peer{};
+    socklen_t peerLen = sizeof(peer);
+    char command[64] = {0};
+    // Only the root companion talks to the daemon, apps have no business here.
+    const bool trusted = getsockopt(client_fd, SOL_SOCKET, SO_PEERCRED, &peer, &peerLen) == 0 && peer.uid == 0;
+    const ssize_t bytes = trusted ? read(client_fd, command, sizeof(command) - 1) : 0;
     close(client_fd);
+    if (!trusted) {
+        LOGW("Rejected connection from uid %u", static_cast<unsigned>(peer.uid));
+        return;
+    }
+    if (bytes <= 0) return;
+
+    constexpr char kPrefix[] = "SESSION:";
+    const char* args = command + sizeof(kPrefix) - 1;
+    long uid = 0;
+    long pid = 0;
+    if (strncmp(command, kPrefix, sizeof(kPrefix) - 1) != 0 ||
+        !parseNumber(args, ':', uid, &args) || !parseNumber(args, '\0', pid) ||
+        uid < 10000 || uid > INT32_MAX || pid <= 1 || pid > INT32_MAX) {
+        LOGW("Ignored malformed command");
+        return;
+    }
+    trackSession(static_cast<uid_t>(uid), static_cast<pid_t>(pid));
 }
 
 int main(int argc, char** argv) {
@@ -739,6 +631,15 @@ int main(int argc, char** argv) {
     sigemptyset(&stop_action.sa_mask);
     sigaction(SIGTERM, &stop_action, nullptr);
     sigaction(SIGINT, &stop_action, nullptr);
+    signal(SIGPIPE, SIG_IGN);
+
+    // Stop signals are only delivered inside ppoll(), so none can be missed.
+    sigset_t stop_signals;
+    sigset_t previous_mask;
+    sigemptyset(&stop_signals);
+    sigaddset(&stop_signals, SIGTERM);
+    sigaddset(&stop_signals, SIGINT);
+    sigprocmask(SIG_BLOCK, &stop_signals, &previous_mask);
 
     LOGI("GameUnlocker daemon starting (pid=%d)", getpid());
     if (!restorePersistedBaseline()) {
@@ -751,10 +652,7 @@ int main(int argc, char** argv) {
         return 1;
     }
     struct sockaddr_un addr{};
-    const int addr_len = daemonSocketAddress(addr);
-
-    int opt = 1;
-    setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
+    const socklen_t addr_len = gameunlocker::daemonAddress(addr);
     if (bind(server_fd, reinterpret_cast<sockaddr*>(&addr), addr_len) < 0) {
         LOGE("bind() failed: %s", strerror(errno));
         close(server_fd);
@@ -765,17 +663,15 @@ int main(int argc, char** argv) {
         close(server_fd);
         return 1;
     }
-    signal(SIGPIPE, SIG_IGN);
-    LOGI("Listening on abstract socket: %s", SOCKET_NAME);
+    LOGI("Listening on abstract socket: %s", gameunlocker::kDaemonSocketName);
     while (!g_stop_requested) {
         struct pollfd server_poll{};
         server_poll.fd = server_fd;
         server_poll.events = POLLIN;
-        int ready = poll(&server_poll, 1, 1000);
-        if (ready == 0) continue;
+        int ready = ppoll(&server_poll, 1, nullptr, &previous_mask);
         if (ready < 0) {
             if (errno == EINTR) continue;
-            LOGE("poll() error: %s", strerror(errno));
+            LOGE("ppoll() error: %s", strerror(errno));
             break;
         }
         if (g_stop_requested) break;

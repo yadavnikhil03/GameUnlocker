@@ -1,6 +1,6 @@
 #include "CpuInfoHook.hpp"
 #include "logger.hpp"
-#include <bytehook.h>
+#include "NativeHooks.hpp"
 #include <cerrno>
 #include <cctype>
 #include <cstdarg>
@@ -211,9 +211,9 @@ bool CpuInfoHook::onEnable(const Context& /*ctx*/) {
         return false;
     }
 
-    int ret = bytehook_init(BYTEHOOK_MODE_AUTOMATIC, false);
+    int ret = initNativeHooks();
     if (ret != 0) {
-        LOGE("CpuInfoHook: bytehook_init failed (%d)", ret);
+        LOGE("CpuInfoHook: ByteHook init failed (%d)", ret);
         return false;
     }
 
