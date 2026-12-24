@@ -1,154 +1,62 @@
-name: Build and Release GameUnlocker
+name: Release
 
+# Builds the chosen branch and saves it as a draft release. Test that ZIP on a phone,
+# publish the draft on GitHub, then merge to main so root managers offer the update.
 on:
   workflow_dispatch:
-    inputs:
-      publish:
-        description: 'Publish publicly (false keeps Release as Draft)'
-        type: boolean
-        required: false
-        default: false
-      prerelease:
-        description: 'Mark release as pre-release (beta)'
-        type: boolean
-        required: false
-        default: true
+
+permissions:
+  contents: read
 
 jobs:
   build:
-    name: Build and Release Module
+    uses: ./.github/workflows/build.yml
+
+  draft:
+    name: Save draft release
+    needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: write
-    
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
         with:
-          java-version: '17'
-          distribution: 'temurin'
+          fetch-depth: 0
 
-      - name: Setup Android NDK
-        uses: nttld/setup-ndk@v1
+      - uses: actions/download-artifact@v8
         with:
-          ndk-version: r27c
+          name: GameUnlocker
+          path: dist
 
-      - name: Setup CMake
-        uses: jwlawson/actions-setup-cmake@v1.14
-        with:
-          cmake-version: '3.22.x'
+      - name: Check version
+        run: |
+          version=$(sed -n 's/^version=//p' module.prop)
+          code=$(sed -n 's/^versionCode=//p' module.prop)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
 
-      - name: Build Zygisk Library (arm64-v8a)
-        run: |
-          mkdir -p build_arm64
-          cd build_arm64
-          cmake ../cpp \
-            -DCMAKE_TOOLCHAIN_FILE=${ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake \
-            -DANDROID_ABI=arm64-v8a \
-            -DANDROID_PLATFORM=android-21 \
-            -DCMAKE_BUILD_TYPE=Release
-          make
-          cd ..
-          mkdir -p zygisk
-          cp build_arm64/libgameunlocker.so zygisk/arm64-v8a.so
-          cp build_arm64/gu_controller gu_controller_arm64
-
-      - name: Build Zygisk Library (armeabi-v7a)
-        run: |
-          mkdir -p build_arm32
-          cd build_arm32
-          cmake ../cpp \
-            -DCMAKE_TOOLCHAIN_FILE=${ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake \
-            -DANDROID_ABI=armeabi-v7a \
-            -DANDROID_PLATFORM=android-21 \
-            -DCMAKE_BUILD_TYPE=Release
-          make
-          cd ..
-          cp build_arm32/libgameunlocker.so zygisk/armeabi-v7a.so
-          cp build_arm32/gu_controller gu_controller_armv7
-
-      - name: Download jq binaries
-        run: |
-          wget -qO jq_arm64 https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-linux-arm64
-          wget -qO jq_armv7 https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-linux-armhf
-          chmod +x jq_arm64 jq_armv7
-
-      - name: Prepare Module Directory
-        run: |
-          mkdir -p build_zip
-          cp -r common build_zip/
-          cp -r webroot build_zip/
-          cp -r META-INF build_zip/
-          cp -r zygisk build_zip/
-          cp gu_controller_arm* build_zip/ || true
-          cp jq_arm* build_zip/ || true
-          cp customize.sh build_zip/
-          cp module.prop build_zip/
-          cp release.json build_zip/ || true
-          cp uninstall.sh build_zip/ || true
-          cp README.md build_zip/ || true
-          cp LICENSE build_zip/ || true
-          cp THIRD_PARTY_NOTICES.md build_zip/ || true
-          
-      - name: Create Unsigned ZIP
-        run: |
-          cd build_zip
-          zip -r9 ../GameUnlocker-unsigned.zip ./*
-          cd ..
-
-      - name: Generate Keystore
-        id: keystore
-        run: |
-          # Generate a secure, random 32-character password for this build session
-          RANDOM_PASS=$(openssl rand -base64 24)
-          echo "ks_pass=$RANDOM_PASS" >> $GITHUB_OUTPUT
-          keytool -genkey -v -keystore release.jks -alias module_key -keyalg RSA -keysize 2048 -validity 10000 -storepass "$RANDOM_PASS" -keypass "$RANDOM_PASS" -dname "CN=GameUnlocker, OU=Dev, O=yadavnikhil03, L=Global, S=Global, C=US"
-
-      - name: Sign Module ZIP
-        id: sign
-        run: |
-          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 -keystore release.jks -storepass "${{ steps.keystore.outputs.ks_pass }}" -keypass "${{ steps.keystore.outputs.ks_pass }}" GameUnlocker-unsigned.zip module_key
-          jarsigner -verify -verbose -certs GameUnlocker-unsigned.zip
-          VERSION=$(grep '^version=' module.prop | cut -d= -f2)
-          mv GameUnlocker-unsigned.zip "GameUnlocker_${VERSION}.zip"
-          echo "signed_zip=GameUnlocker_${VERSION}.zip" >> $GITHUB_OUTPUT
-
-      - name: Verify OTA Metadata Parity
-        id: get_version
-        run: |
-          MOD_VER=$(grep '^version=' module.prop | cut -d= -f2- | tr -d '\r')
-          MOD_CODE=$(grep '^versionCode=' module.prop | cut -d= -f2- | tr -d '\r')
-          REL_VER=$(jq -r '.version' release.json)
-          REL_CODE=$(jq -r '.versionCode' release.json)
-          REL_ZIP=$(jq -r '.zipUrl' release.json)
-          if [ "$MOD_VER" != "$REL_VER" ] || [ "$MOD_CODE" != "$REL_CODE" ]; then
-            echo "::error::Version mismatch between module.prop ($MOD_VER / $MOD_CODE) and release.json ($REL_VER / $REL_CODE)"
+          if [ "$(gh release view "$version" --json isDraft --jq .isDraft 2> /dev/null)" = false ]; then
+            echo "::error::$version is already public. Raise the version in module.prop and release.json"
             exit 1
           fi
-          case "$REL_ZIP" in
-            *"/${MOD_VER}/GameUnlocker_${MOD_VER}.zip") ;;
-            *)
-              echo "::error::release.json zipUrl ($REL_ZIP) must end with /${MOD_VER}/GameUnlocker_${MOD_VER}.zip"
+          for tag in $(git tag --list 'v*'); do
+            released=$(git show "$tag:module.prop" | tr -d '\r' | sed -n 's/^versionCode=//p')
+            if [ "$code" -le "${released:-0}" ]; then
+              echo "::error::versionCode $code must be higher than $released from $tag"
               exit 1
-              ;;
-          esac
-          echo "module_version=$MOD_VER" >> $GITHUB_OUTPUT
+            fi
+          done
 
-      - name: Extract Latest Release Notes
+      - name: Save draft
         run: |
-          awk '/^## /{if(found) exit; found=1} found{print}' changelog.md > release_notes.md
+          awk '/^## / { if (found) exit; found = 1; next } found' changelog.md > notes.md
+          prerelease=()
+          case "$VERSION" in *-*) prerelease=(--prerelease) ;; esac
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: ${{ steps.sign.outputs.signed_zip }}
-          name: "GameUnlocker ${{ steps.get_version.outputs.module_version }}"
-          tag_name: "${{ steps.get_version.outputs.module_version }}"
-          body_path: release_notes.md
-          draft: ${{ inputs.publish != true }}
-          prerelease: ${{ inputs.prerelease != false }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # A draft from an earlier run is replaced by this build.
+          gh release delete "$VERSION" --yes 2> /dev/null || true
+          gh release create "$VERSION" dist/* --draft "${prerelease[@]}" \
+            --target "$GITHUB_SHA" --title "GameUnlocker $VERSION" --notes-file notes.md
+          echo "Draft saved. Test it on a phone, publish it, then merge to main." >> "$GITHUB_STEP_SUMMARY"
