@@ -1,97 +1,127 @@
 <div align="center">
-  <img src="banner.png" alt="GameUnlocker Banner" width="800">
 
-  **Zygisk module for per-app device, GPU, and CPU spoofing** <br>
-  *Per-app device spoofing with a reversible performance daemon and WebUI.*
+<img src="banner.png" alt="Game Unlocker" width="720">
 
-  [![Version](https://img.shields.io/github/v/tag/yadavnikhil03/GameUnlocker?label=version&color=blue)](https://github.com/yadavnikhil03/GameUnlocker/releases/latest)
-  [![Latest Downloads](https://img.shields.io/github/downloads/yadavnikhil03/GameUnlocker/latest/total?style=for-the-badge&color=orange&label=downloads)](https://github.com/yadavnikhil03/GameUnlocker/releases/latest)
-  [![License](https://img.shields.io/github/license/yadavnikhil03/GameUnlocker?style=for-the-badge&color=green)](LICENSE)
-  [![Android](https://img.shields.io/badge/Android-12.0+-3DDC84?style=for-the-badge&logo=android)](https://www.android.com/)
+**Unlock the frame rate and graphics options that games keep for flagship phones.**
 
-  <p align="center">
-    <a href="#features">Features</a> •
-    <a href="#how-it-works">How It Works</a> •
-    <a href="#installation">Installation</a> •
-    <a href="#configuration">Configuration</a> •
-    <a href="#building-from-source">Build</a>
-  </p>
+[![Release](https://img.shields.io/github/v/release/yadavnikhil03/GameUnlocker?include_prereleases&label=release&color=1f86dc)](https://github.com/yadavnikhil03/GameUnlocker/releases) [![Downloads](https://img.shields.io/github/downloads/yadavnikhil03/GameUnlocker/total?color=1f86dc)](https://github.com/yadavnikhil03/GameUnlocker/releases) [![Android 12+](https://img.shields.io/badge/Android-12%2B-1f86dc)](#what-you-need) [![License: MIT](https://img.shields.io/github/license/yadavnikhil03/GameUnlocker?color=1f86dc)](LICENSE)
+
+[Download](https://github.com/yadavnikhil03/GameUnlocker/releases) · [Install](#install) · [Supported games](#supported-games) · [Something not working?](#something-not-working) · [Changelog](changelog.md)
+
 </div>
 
----
+Many games look at your phone's model to decide which settings you get. Game Unlocker is a root module that shows a game a different phone, such as a Galaxy S24 Ultra, so it can offer you the higher options. You choose the phone for each game, and every other app keeps seeing your real one.
 
-> [!IMPORTANT]
-> Behavior varies across OEM ROMs and kernels. If a game still caps FPS or fails to hook, [open an issue](https://github.com/yadavnikhil03/GameUnlocker/issues) with `adb logcat -s GameUnlocker` output and your device details.
+![The WebUI: your games, choosing a phone for a game, the list of phones, and the dark theme](docs/webui.png)
 
-> [!WARNING]
-> Modifying system behavior carries risk of account flags or boot issues. Use at your own risk.
+## Why use it
 
-### Overview
+- **Set up in a few taps.** Tap a game, swipe to a phone, save. There are no package names to type.
+- **About 50 games are ready to go.** You can add any other app you have installed.
+- **Only your games are touched.** System apps are always skipped, and you can list banking or payment apps to leave alone.
+- **Nothing stays behind by default.** The module changes what the game sees, then unloads before the game starts.
+- **Performance mode while you play.** On phones that support it, the GPU and CPU react faster while a game is open and go back to normal afterwards.
 
-GameUnlocker is a Zygisk module for Magisk, KernelSU, and APatch that spoofs device identity (`android.os.Build`, system properties, GLES/Vulkan GPU strings, and per-process `/proc/cpuinfo`) exclusively inside configured game processes so games unlock higher frame-rate and graphics tiers without touching banking apps or system services.
+> [!NOTE]
+> Game Unlocker shows you more options, it does not make your phone faster. The game's developer has the final say, so some settings can stay locked.
 
-### Features
+## What you need
 
-- **Per-App Routing:** Assign different flagship device profiles per package (`SAMSUNG_S24_ULTRA`, `REDMAGIC_9_PRO`, `PIXEL_9_PRO`, `XIAOMI_11T_PRO`, or custom profiles).
-- **Unloads Before the Game Starts:** Device properties are rewritten in private memory pages of the game process, then the library is unloaded. Other apps keep seeing the real values.
-- **Optional GLES & Vulkan Spoofing:** Per-game switch, off by default. Covers `glGetString`, `eglGetProcAddress`, and `vkGetPhysicalDeviceProperties*`. The hooks stay in the game's memory, so anti-cheat can detect them.
-- **Isolated `/proc/cpuinfo` Spoofing:** Per-app switch that replaces the `Hardware` label and keeps the device's real CPU topology and features. It uses an in-memory `memfd` without bind mounts. Like GPU spoofing, it keeps hooks loaded.
-- **Reversible Performance Daemon (`gu_controller`):** Applies Adreno and `schedutil` tuning only while a configured game is in use. Phones without these controls are left as they are. Boot-scoped baselines survive a daemon crash, and a value is restored only if it still matches what GameUnlocker applied.
-- **WebUI:** Tap a game and swipe to the phone it should see. Back up your setup, exclude apps, and read logs from the same place. Opens in KernelSU, APatch, MMRL, or KSU WebUI, or in your browser through Magisk's Action button (a loopback server that closes after five minutes).
+- **Android:** 12 or newer, on an ARM phone.
+- **Root:** [Magisk](https://github.com/topjohnwu/Magisk) 24+, [KernelSU](https://github.com/tiann/KernelSU), or [APatch](https://github.com/bmax121/APatch).
+- **Zygisk:** [ZygiskNext](https://github.com/Dr-TSNG/ZygiskNext), [ReZygisk](https://github.com/PerformanC/ReZygisk), or [NeoZygisk](https://github.com/JingMatrix/NeoZygisk). Magisk's built-in Zygisk also works.
 
-### How It Works
+## Install
 
-1. **Performance Daemon (`gu_controller`):** Started by `common/service.sh` after boot. The root companion hands it the uid and pid of each configured game, and the daemon follows that process until it exits. It only accepts connections from root.
-2. **Java-Level Spoofing:** During `preAppSpecialize`, `Spoofer.cpp` updates `android.os.Build` (`MANUFACTURER`, `BRAND`, `MODEL`, `DEVICE`, `PRODUCT`, `FINGERPRINT`, `BOARD`, `HARDWARE`, `SOC_MODEL`, `SOC_MANUFACTURER`) and `Build.VERSION.SECURITY_PATCH`.
-3. **System Properties:** During `postAppSpecialize`, `PropSpoof.cpp` swaps the property pages that hold matching `ro.*` entries for private copies and edits those. `ro.hardware`, `ro.board.platform`, and `ro.product.board` keep their real values because the graphics driver loaders depend on them.
-4. **Optional GPU & CPU Hooks:** `GpuHook` and `CpuInfoHook` use ByteHook (`BYTEHOOK_MODE_AUTOMATIC`) and are installed only for games that have them turned on.
+1. Make sure Zygisk is on.
+2. Download the newest `GameUnlocker_v….zip` from [Releases](https://github.com/yadavnikhil03/GameUnlocker/releases).
+3. Install it as a module in Magisk, KernelSU, or APatch, then restart your phone.
 
-### Requirements
+Updates show up in your root manager, and your games and phones are kept.
 
-- **Android:** Android 12+ (API 31+)
-- **Root Manager:** [Magisk](https://github.com/topjohnwu/Magisk) ≥ 24.0, [KernelSU](https://github.com/tiann/KernelSU), or [APatch](https://github.com/bmax121/APatch)
-- **Zygisk:** Standalone [ZygiskNext](https://github.com/Dr-TSNG/ZygiskNext), [ReZygisk](https://github.com/PerformanC/ReZygisk), or [NeoZygisk](https://github.com/JingMatrix/NeoZygisk)
-- **ABI:** `arm64-v8a` or `armeabi-v7a`
+## Set up a game
 
-### Installation
+1. Open the WebUI:
+   - **KernelSU, APatch, or MMRL:** open the module's page.
+   - **Magisk:** tap **Action** on the module. It opens in [KSU WebUI](https://github.com/KOWX712/KsuWebUIStandalone) if you have it, or in your browser for five minutes.
+2. Tap a game and swipe to the phone it should see.
+3. Save, close the game fully, and open it again.
 
-1. Install and enable an active Zygisk provider (ZygiskNext, ReZygisk, or NeoZygisk).
-2. Download `GameUnlocker_v*.zip` from [Releases](https://github.com/yadavnikhil03/GameUnlocker/releases/latest).
-3. Flash the ZIP in Magisk, KernelSU, or APatch.
-4. Reboot.
+Leave **Graphics name** and **Processor name** off unless a setting stays locked. They have to stay in the game's memory, so anti-cheat can notice them.
 
-### Configuration
+## Supported games
 
-- **KernelSU / APatch / MMRL:** Open the module's WebUI directly from your manager (or tap **Action**).
-- **Magisk:** Tap **Action** in Magisk Manager to launch KSUWebUI (if installed) or the built-in local `httpd` WebUI in your browser.
+These are set up from the start. Regional versions of some games are included too.
 
-*Only apps matching an explicit rule in `routing_rules` or `cpu_spoof.with_cpu` are spoofed; unlisted apps and blacklisted banking apps are skipped untouched. Restart target games (or reboot) after editing `config.json`.*
+| Phone the game sees | Games |
+| --- | --- |
+| **Samsung S24 Ultra** | BGMI, PUBG Mobile, Mobile Legends, Wild Rift, Valorant Mobile, Honor of Kings, EA Sports FC Mobile |
+| **RedMagic 9 Pro** | Call of Duty: Mobile, Warzone Mobile, Brawl Stars, Diablo Immortal, CarX Highway Racing, Shadow Fight 3 |
+| **Pixel 9 Pro** | Free Fire, Free Fire MAX, Genshin Impact, Honkai: Star Rail, Black Desert Mobile |
+| **Xiaomi 11T Pro** | Clash of Clans, Tower of Fantasy |
 
-Device profiles spoof Android release strings, but the numeric SDK/API level remains that of the real device.
+You can also pick the Samsung S25 Ultra, or add your own phone on the **Phones** page.
 
-### Troubleshooting
+## Something not working?
 
-- **No effect in game:** Verify Zygisk is active and check `adb shell logcat -s GameUnlocker`.
-- **Thermal throttling / FPS drops:** Disable conflicting thermal modules or check kernel throttling.
-- **Bootloop recovery:** Boot into recovery or Magisk Safe Mode (`adb wait-for-device shell magisk --remove-modules`) and remove `/data/adb/modules/Game-Unlocker`.
+<details>
+<summary><b>The game still shows the old options</b></summary>
 
-### Building from Source
+Close the game fully and open it again. If nothing changes, check that Zygisk is on and that the game isn't under **Settings → Apps to leave alone**, then try another phone.
+</details>
 
-You need Android NDK `r27c`, CMake 3.22 or newer, Ninja, `curl`, and `zip`.
+<details>
+<summary><b>The game crashes</b></summary>
+
+Turn off **Graphics name** and **Processor name** for it and try again. If it still crashes, go to **Settings → Log → Save** and attach the file to an [issue](https://github.com/yadavnikhil03/GameUnlocker/issues).
+</details>
+
+<details>
+<summary><b>My phone doesn't start after installing</b></summary>
+
+Connect it to a computer with USB debugging on and run this while it starts. It removes **all** Magisk modules and restarts the phone:
+
+```bash
+adb wait-for-device shell magisk --remove-modules
+```
+
+You can also delete `/data/adb/modules/Game-Unlocker` from a recovery that can open `/data`.
+</details>
+
+<details>
+<summary><b>Can my game account get banned?</b></summary>
+
+There is always a risk. Changing what a game sees can break its rules, and no module can promise that it won't be noticed. Don't use it on an account you can't afford to lose.
+</details>
+
+When you [report a problem](https://github.com/yadavnikhil03/GameUnlocker/issues), include your phone, Android version, root manager, the game, and the saved log.
+
+## How it works
+
+<details>
+<summary>For developers and the curious</summary>
+
+- **Device identity:** the Zygisk library updates `android.os.Build` and edits a private copy of the matching `ro.*` properties inside the game's process. Values that Android uses to find graphics drivers (`ro.hardware`, `ro.board.platform`, `ro.product.board`) stay real, and so does the API level.
+- **Graphics name (optional):** hooks the GLES and Vulkan calls that report the GPU. The name only changes within the same family, for example Adreno to Adreno, because a mismatch can crash games.
+- **Processor name (optional):** gives the game its own copy of `/proc/cpuinfo` with a different `Hardware` line. Nothing is mounted system-wide.
+- **Performance mode:** a root daemon, `gu_controller`, follows the game's process and adjusts Adreno and `schedutil` settings only while it is in use. It saves the original values first and restores them afterwards, even if it was stopped in between.
+- **WebUI:** plain JavaScript modules with no build step. In a browser it runs on a local server that only your phone can reach.
+
+Everything is stored in `/data/adb/modules/Game-Unlocker/config.json`.
+</details>
+
+## Build it yourself
+
+You need Android NDK `r27c`, CMake 3.22 or newer, Ninja, `jq`, `curl`, `zip`, Node.js, and ShellCheck.
 
 ```bash
 export ANDROID_NDK=/path/to/android-ndk-r27c
 bash .github/scripts/check.sh     # scripts, WebUI, config, and version numbers
-bash .github/scripts/package.sh   # both ABIs, ZIP is saved in build/
+bash .github/scripts/package.sh   # builds the ZIP into build/
 ```
 
-GitHub Actions runs the same two scripts on every push and for every release. Keep LF line endings on all `.sh` files.
+## Credits
 
-### Credits & License
+[COPG](https://github.com/AlirezaParsi/COPG) for ideas on spoofing and the daemon, [Magisk](https://github.com/topjohnwu/Magisk) for the Zygisk API, [ByteHook](https://github.com/bytedance/bhook) for native hooks, [nlohmann/json](https://github.com/nlohmann/json) and [jq](https://github.com/jqlang/jq) for JSON, and [Archivo](https://github.com/Omnibus-Type/Archivo) for the WebUI's font.
 
-- [AlirezaParsi/COPG](https://github.com/AlirezaParsi/COPG) — Zygisk spoofing & daemon IPC inspiration
-- [topjohnwu/Magisk](https://github.com/topjohnwu/Magisk) — Zygisk API & `libsu`
-- [bytedance/bhook](https://github.com/bytedance/bhook) — PLT/GOT hooking (`bytehook`)
-- [nlohmann/json](https://github.com/nlohmann/json) — JSON parser
-
-Licensed under the MIT License ([LICENSE](LICENSE)). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Released under the [MIT License](LICENSE). Other licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
