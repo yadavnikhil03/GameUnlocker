@@ -212,6 +212,11 @@ static bool isAllowedBaselineTarget(const std::string& key) {
         "/sys/devices/system/cpu/cpufreq/*/down_rate_limit_us",
         "/sys/devices/system/cpu/cpufreq/*/*/up_rate_limit_us",
         "/sys/devices/system/cpu/cpufreq/*/*/down_rate_limit_us",
+        "/sys/devices/system/cpu/cpufreq/*/rate_limit_us",
+        "/sys/devices/system/cpu/cpufreq/*/*/rate_limit_us",
+        "/sys/devices/system/cpu/cpufreq/*/min_sample_time",
+        "/sys/devices/system/cpu/cpufreq/*/*/min_sample_time",
+        "/sys/devices/system/cpu/cpu*/cpufreq/*/min_sample_time",
         // Only older versions changed this one. Their saved value can still be restored.
         "/proc/sys/vm/swappiness",
     };
@@ -506,6 +511,19 @@ static bool planCpu() {
         if (entry.rfind("policy", 0) == 0) folder += "/" + readNode(folder + "/scaling_governor");
         found |= planLimit(folder + "/up_rate_limit_us", Limit::AtMost, 500);
         found |= planLimit(folder + "/down_rate_limit_us", Limit::AtLeast, 20000);
+        // Kernels without the two limits above use one for both directions. 2 ms is the
+        // highest default of current kernels, older ones wait up to 10 ms.
+        found |= planLimit(folder + "/rate_limit_us", Limit::AtMost, 2000);
+        // The "interactive" governor of older phones.
+        found |= planLimit(folder + "/min_sample_time", Limit::AtLeast, 40000);
+    }
+    if (found) return true;
+
+    // Kernels before 4.4 have no policy folders and may keep the governor's settings per CPU.
+    for (const std::string& cpu : listDirectory("/sys/devices/system/cpu")) {
+        if (fnmatch("cpu[0-9]*", cpu.c_str(), 0) != 0) continue;
+        found |= planLimit("/sys/devices/system/cpu/" + cpu + "/cpufreq/interactive/min_sample_time",
+                           Limit::AtLeast, 40000);
     }
     return found;
 }
