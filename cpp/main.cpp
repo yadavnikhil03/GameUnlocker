@@ -78,7 +78,7 @@ private:
             profile_.emplace();
             profile_->soc_model = "SM8650";
             profile_->soc_manufacturer = "Qualcomm";
-            profile_->soc_id = "519";
+            profile_->soc_id = "557";
         }
         LOGI("%s: model=%s cpu=%d gpu=%d", process.get(),
              profile_->model.empty() ? "(unchanged)" : profile_->model.c_str(), cpuSpoof, gpuSpoof);

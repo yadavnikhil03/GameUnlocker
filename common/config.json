@@ -14,7 +14,7 @@
       "GL_RENDERER": "Adreno (TM) 750",
       "SOC_MODEL": "SM8650",
       "SOC_MANUFACTURER": "Qualcomm",
-      "SOC_ID": "519",
+      "SOC_ID": "557",
       "ANDROID_VERSION": "16",
       "SECURITY_PATCH": "2026-04-05"
     },
@@ -50,7 +50,7 @@
       "GL_RENDERER": "Adreno (TM) 750",
       "SOC_MODEL": "SM8650",
       "SOC_MANUFACTURER": "Qualcomm",
-      "SOC_ID": "519",
+      "SOC_ID": "557",
       "ANDROID_VERSION": "15",
       "SECURITY_PATCH": "2025-05-01"
     },
