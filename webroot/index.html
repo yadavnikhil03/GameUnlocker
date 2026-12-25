@@ -109,5 +109,12 @@
   <dialog id="left-alone-dialog" aria-label="Apps to leave alone"></dialog>
   <dialog id="ask" aria-label="Please confirm"></dialog>
   <div id="toast" role="status"></div>
+  <script>
+    // Written for old WebViews, which cannot run the modules above and would show "Loading" forever.
+    if (!window.CSS || !CSS.supports || !CSS.supports('aspect-ratio', '1')) {
+      document.querySelector('#games-list p').textContent =
+        'Android System WebView is too old for this page. Update it in the Play Store, then open this page again.';
+    }
+  </script>
 </body>
 </html>
