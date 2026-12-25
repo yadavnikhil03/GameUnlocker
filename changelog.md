@@ -6,7 +6,6 @@
 - **Resolution per game.** Let a game draw at 85%, 70% or 50% of your screen's resolution. This is the biggest help for phones with a weak graphics chip. It uses Android's own game service, so nothing is added to the game. Needs Android 12 or newer, and some games or phones may not allow it.
 - Works on Android 8 to 11 and on x86_64 emulators.
 - 23 more games are set up from the start, including Wuthering Waves, Zenless Zone Zero, Delta Force, Arena Breakout and Arena of Valor.
-- The Action button opens the WebUI in WebUI X if you have it.
 
 ### Performance mode
 - Now works on MediaTek, Exynos, Tensor and Unisoc phones and on newer Adreno chips, not only on older Adreno ones.

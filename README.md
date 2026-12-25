@@ -44,7 +44,7 @@ Updates show up in your root manager, and your games and phones are kept.
 
 1. Open the WebUI:
    - **KernelSU, APatch, or MMRL:** open the module's page.
-   - **Magisk:** tap **Action** on the module. It opens in [KSU WebUI](https://github.com/KOWX712/KsuWebUIStandalone) or [WebUI X](https://github.com/MMRLApp/WebUI-X-Portable) if you have one of them, or in your browser for five minutes.
+   - **Magisk:** tap **Action** on the module. It opens in [KSU WebUI](https://github.com/KOWX712/KsuWebUIStandalone) if you have it, or in your browser for five minutes.
 2. Tap a game and swipe to the phone it should see.
 3. Save, close the game fully, and open it again.
 
