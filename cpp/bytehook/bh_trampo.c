@@ -221,6 +221,12 @@ void *bh_trampo_create(bh_hook_t *hook) {
   void *trampo = bh_trampo_allocate(code_size + data_size);
   if (NULL == trampo) return NULL;
 
+  // Keep the block writable only while it is being filled in. NeoZygisk removes the write
+  // permission from every writable and executable page once an app has started, so without this
+  // all later hooks fail. The block stays executable, other threads may be running in it.
+  void *trampo_end = (void *)((uintptr_t)trampo + code_size + data_size);
+  if (0 != bh_util_set_protect(trampo, trampo_end, PROT_READ | PROT_WRITE | PROT_EXEC)) return NULL;
+
   // fill in code
   BYTESIG_TRY(SIGSEGV, SIGBUS) {
     memcpy(trampo, bh_trampo_template_pointer(), code_size);
@@ -234,6 +240,8 @@ void *bh_trampo_create(bh_hook_t *hook) {
   void **data = (void **)((uintptr_t)trampo + code_size);
   *data++ = (void *)bh_trampo_push_stack;
   *data = (void *)hook;
+
+  bh_util_set_protect(trampo, trampo_end, PROT_READ | PROT_EXEC);
 
   // clear CPU cache
   __builtin___clear_cache((char *)trampo, (char *)trampo + code_size + data_size);
