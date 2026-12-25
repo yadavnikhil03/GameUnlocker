@@ -53,6 +53,8 @@ const CONFIG_SCHEMA_FILTER = `
       and ((.with_cpu // []) | type == "array" and all(.[]; valid_package)))
   )
   and (($config.gpu_spoof // []) | type == "array" and all(.[]; valid_package))
+  and (($config.render_scale // {}) | type == "object"
+    and all(to_entries[]; (.key | valid_package) and (.value | IN(0.5, 0.7, 0.85))))
 `;
 
 function toBase64Utf8(str) {
@@ -177,11 +179,12 @@ const commands = {
       MODEL=$(getprop ro.product.model)
       BRAND=$(getprop ro.product.brand)
       ANDROID=$(getprop ro.build.version.release)
+      SDK=$(getprop ro.build.version.sdk)
       SOC=$(getprop ro.soc.model)
       [ -z "$SOC" ] && SOC=$(getprop ro.board.platform)
       GPU=$(dumpsys SurfaceFlinger 2>/dev/null | sed -n 's/^ *GLES: *//p' | head -1)
       ACTIVE_GAMES=$(${JQ} -r '[.routing_rules[].pattern] | length' "${CONFIG_FILE}" 2>/dev/null || echo "0")
-      ${JQ} -n --arg model "$MODEL" --arg brand "$BRAND" --arg android "$ANDROID" --arg soc "$SOC" --arg gpu "$GPU" --argjson active_games "\${ACTIVE_GAMES:-0}" '{success:true,model:$model,brand:$brand,android:$android,soc:$soc,gpu:$gpu,active_games:$active_games}'
+      ${JQ} -n --arg model "$MODEL" --arg brand "$BRAND" --arg android "$ANDROID" --argjson sdk "\${SDK:-0}" --arg soc "$SOC" --arg gpu "$GPU" --argjson active_games "\${ACTIVE_GAMES:-0}" '{success:true,model:$model,brand:$brand,android:$android,sdk:$sdk,soc:$soc,gpu:$gpu,active_games:$active_games}'
     `);
     return JSON.parse(out);
   },
@@ -229,6 +232,21 @@ const commands = {
     return await ksuJqUpdate(
       `${JQ} --arg pkg '${pkg}' '.gpu_spoof = (if ((.gpu_spoof // []) | index($pkg)) != null then .gpu_spoof - [$pkg] else (.gpu_spoof // []) + [$pkg] end)' "${CONFIG_FILE}"`,
       'failed to update gpu_spoof'
+    );
+  },
+
+  async set_scale(params) {
+    const pkg = String(params.pkg || '').trim();
+    const scale = String(params.scale || '');
+    if (!PKG_RE.test(pkg)) return { success: false, error: 'invalid package name' };
+    if (!['full', '0.5', '0.7', '0.85'].includes(scale)) return { success: false, error: 'invalid scale' };
+    const status = await ksuExec(`sh ${MODDIR}/game-scale.sh '${pkg}' '${scale}' >/dev/null 2>&1 && echo OK || echo REFUSED`);
+    if (status !== 'OK') {
+      return { success: false, error: 'Android does not allow another resolution for this game.' };
+    }
+    return await ksuJqUpdate(
+      `${JQ} --arg pkg '${pkg}' --arg scale '${scale}' '.render_scale = ((.render_scale // {}) | if $scale == "full" then del(.[$pkg]) else .[$pkg] = ($scale | tonumber) end)' "${CONFIG_FILE}"`,
+      'failed to save the resolution'
     );
   },
 
@@ -293,6 +311,7 @@ const commands = {
       if printf '%s' '${b64}' | base64 -d > "$TMP" &&
          ${JQ} -e '${CONFIG_SCHEMA_FILTER}' "$TMP" >/dev/null 2>&1; then
         if chmod 0644 "$TMP" && mv -f "$TMP" "${CONFIG_FILE}"; then
+          sh ${MODDIR}/game-scale.sh </dev/null >/dev/null 2>&1 &
           echo '{"success": true}'
         else
           rm -f "$TMP"

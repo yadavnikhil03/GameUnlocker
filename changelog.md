@@ -1,5 +1,32 @@
 # Changelog
 
+## v2.3.0-beta.4 (Beta 4)
+
+### New
+- **Resolution per game.** Let a game draw at 85%, 70% or 50% of your screen's resolution. This is the biggest help for phones with a weak graphics chip. It uses Android's own game service, so nothing is added to the game. Needs Android 12 or newer, and some games or phones may not allow it.
+- Works on Android 8 to 11 and on x86_64 emulators.
+- 23 more games are set up from the start, including Wuthering Waves, Zenless Zone Zero, Delta Force, Arena Breakout and Arena of Valor.
+
+### Performance mode
+- Now works on MediaTek, Exynos, Tensor and Unisoc phones and on newer Adreno chips, not only on older Adreno ones.
+- Also speeds up the CPU on plain `schedutil` kernels and on older phones with the `interactive` governor.
+- Raises the lowest speed instead of locking the highest one, so the phone can still cool down.
+- Puts its values back when a vendor service resets them in the middle of a game.
+
+### Fixed
+- With Magisk's built-in Zygisk, the Graphics name switch could crash a game at launch.
+- The Graphics name and Processor name switches did nothing for most games under NeoZygisk.
+- The Processor name was not changed for every way a game can read it.
+- Magisk 24 and 25 did not load the module.
+- Games that rename their process, such as Call of Duty: Mobile, could keep seeing your real phone.
+- A game could read the module's log lines in its own log.
+- The Snapdragon 8 Gen 3 chip ID and the Pixel 9 Pro graphics name were wrong.
+- Updates brought back games and switches you had removed. Your changes are now kept. Updating from Beta 3 still brings removed games back one last time, because that version did not save what it needs to tell.
+- With an outdated Android System WebView the WebUI kept loading forever. It now tells you to update it.
+
+### Changed
+- Starting other apps takes less work.
+
 ## v2.3.0-beta.3 (Beta 3)
 
 ### Fixed

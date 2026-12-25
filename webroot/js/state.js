@@ -33,6 +33,7 @@ export async function loadDevice() {
 }
 
 const gpuList = () => state.config.gpu_spoof || [];
+const scales = () => state.config.render_scale || {};
 const cpuList = () => state.config.cpu_spoof?.with_cpu || [];
 
 export const phones = () => state.config.profiles;
@@ -45,14 +46,15 @@ export function findGame(pkg) {
     phone: rule?.profile || '',
     gpu: gpuList().includes(pkg),
     cpu: cpuList().includes(pkg),
+    scale: String(scales()[pkg] || 'full'),
     // Prefix and wildcard rules can only be written by hand in config.json.
     isPattern: Boolean(rule) && rule.type !== 'exact',
   };
 }
 
-// Games with a phone, plus those that only have their chip name changed.
+// Games with a phone, plus those that only have their chip name or resolution changed.
 export function allGames() {
-  const packages = new Set([...state.config.routing_rules.map(r => r.pattern), ...cpuList()]);
+  const packages = new Set([...state.config.routing_rules.map(r => r.pattern), ...cpuList(), ...Object.keys(scales())]);
   return [...packages].map(findGame);
 }
 
@@ -64,12 +66,13 @@ export async function saveGame(next) {
     if (!next.phone && current.phone) await send('remove_game', { pkg });
     if (next.gpu !== current.gpu) await send('toggle_gpu', { pkg });
     if (next.cpu !== current.cpu) await send('toggle_cpu_list', { pkg, mode: 'with_cpu' });
+    if (next.scale !== current.scale) await send('set_scale', { pkg, scale: next.scale });
   } finally {
     await loadConfig();
   }
 }
 
-export const removeGame = pkg => saveGame({ pkg, phone: '', gpu: false, cpu: false });
+export const removeGame = pkg => saveGame({ pkg, phone: '', gpu: false, cpu: false, scale: 'full' });
 
 export async function toggleLeftAlone(pkg) {
   await send('toggle_cpu_list', { pkg, mode: 'blacklist' });

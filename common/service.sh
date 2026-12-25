@@ -18,6 +18,8 @@ MODDIR=${0%/*}
     # Zygote may only read files labelled system_file.
     chcon u:object_r:system_file:s0 "$MODDIR/config.json" 2>/dev/null
 
+    sh "$MODDIR/game-scale.sh" &
+
     if [ ! -x "$MODDIR/gu_controller" ]; then
         gu_log "Service" "ERROR: gu_controller binary missing or not executable"
         exit 1

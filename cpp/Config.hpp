@@ -10,7 +10,8 @@ namespace gameunlocker {
 class ConfigManager {
 public:
 
-    static bool globalInit(const Context& ctx);
+    // Returns false if the config could not be read or has nothing about this app.
+    static bool loadFor(const Context& ctx, const std::string& appName);
 
     static bool isAppBlacklisted(const std::string& appName);
 

@@ -667,6 +667,10 @@ dialog::backdrop {
   font-size: 1.125rem;
 }
 
+.scale .segments {
+  margin: 0.75rem 0 1rem;
+}
+
 form.sheet-body > .actions {
   position: sticky;
   bottom: 0;
@@ -757,7 +761,7 @@ form.sheet-body > .actions {
   grid-column: 1 / -1;
 }
 
-/* Segmented choice, used for the theme and the log */
+/* Segmented choice, used for the resolution, the theme and the log */
 
 .segments {
   display: flex;

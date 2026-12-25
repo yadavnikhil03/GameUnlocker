@@ -1,5 +1,6 @@
 #pragma once
 #include "bytehook.h"
+#include <cstring>
 
 namespace gameunlocker {
 
@@ -14,6 +15,12 @@ inline int initNativeHooks() {
         if (ignored != BYTEHOOK_STATUS_CODE_OK) return ignored;
     }
     return BYTEHOOK_STATUS_CODE_OK;
+}
+
+// True for libraries that came with the app, on the phone or on an SD card set up as internal storage.
+// Android's own libraries should keep seeing the real hardware.
+inline bool isAppLibrary(const char* path) {
+    return path && (strncmp(path, "/data/", 6) == 0 || strncmp(path, "/mnt/expand/", 12) == 0);
 }
 
 } // namespace gameunlocker

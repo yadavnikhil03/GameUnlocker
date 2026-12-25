@@ -15,16 +15,26 @@ RoutingEngine ConfigManager::routingEngine_;
 
 bool ConfigManager::isLoaded_ = false;
 
-bool ConfigManager::globalInit(const Context& ctx) {
+// This runs in every app that starts, and most of them are in no list. Searching
+// the text costs about a fifth of parsing it.
+static bool mayMention(const std::string& json, const std::string& appName) {
+    if (json.find('"' + appName + '"') != std::string::npos) return true;
+    for (const char* type : {"\"prefix\"", "\"suffix\"", "\"wildcard\""}) {
+        if (json.find(type) != std::string::npos) return true;
+    }
+    return false;
+}
+
+bool ConfigManager::loadFor(const Context& ctx, const std::string& appName) {
     if (isLoaded_) return true;
     FdWrapper dirFd(ctx.getModuleDirFd());
     if (!dirFd.isValid()) {
-        LOGE("ConfigManager::globalInit failed: module dir fd is invalid");
+        LOGE("Config: module dir fd is invalid");
         return false;
     }
     FdWrapper fd(openat(dirFd.get(), "config.json", O_RDONLY | O_CLOEXEC));
     if (!fd.isValid()) {
-        LOGE("ConfigManager::globalInit failed: could not open config.json: %s", strerror(errno));
+        LOGE("Config: could not open config.json: %s", strerror(errno));
         return false;
     }
 
@@ -36,14 +46,15 @@ bool ConfigManager::globalInit(const Context& ctx) {
     while ((bytes = read(fd.get(), chunk, sizeof(chunk))) > 0) {
         raw.append(chunk, static_cast<size_t>(bytes));
         if (raw.size() > kMaxConfigSize) {
-            LOGE("ConfigManager::globalInit failed: config.json exceeds size limit");
+            LOGE("Config: config.json exceeds size limit");
             return false;
         }
     }
     if (raw.empty()) {
-        LOGE("ConfigManager::globalInit failed: config.json is empty or read error");
+        LOGE("Config: config.json is empty or could not be read");
         return false;
     }
+    if (!mayMention(raw, appName)) return false;
     isLoaded_ = parseJson(raw);
     return isLoaded_;
 }

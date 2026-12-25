@@ -12,6 +12,7 @@
 #include "raii.hpp"
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace gameunlocker {
 
@@ -51,22 +52,31 @@ public:
     }
 
 private:
+    // The data folder is named after the package. A process can have any name.
+    static std::string packageName(const char* dataDir, const std::string& process) {
+        if (dataDir) {
+            const std::string_view path = dataDir;
+            const std::string_view folder = path.substr(path.rfind('/') + 1);
+            if (folder.find('.') != std::string_view::npos) return std::string(folder);
+        }
+        return process.substr(0, process.find(':'));
+    }
+
     // Returns true if the library has to stay loaded.
     bool prepare(zygisk::AppSpecializeArgs* args) {
         if (args->is_child_zygote && *args->is_child_zygote) return false;
         const int appId = args->uid % kPerUserRange;
         if (appId < kFirstAppId || appId >= kFirstIsolatedId) return false;
 
-        JniString process(env_, args->nice_name);
-        if (!process.get()) return false;
-        std::string package = process.get();
-        const size_t colon = package.find(':');
-        const bool mainProcess = colon == std::string::npos;
-        if (!mainProcess) package.resize(colon);
+        JniString niceName(env_, args->nice_name);
+        if (!niceName.get()) return false;
+        const std::string process = niceName.get();
+        const bool mainProcess = process.find(':') == std::string::npos;
+        const std::string package = packageName(JniString(env_, args->app_data_dir).get(), process);
         if (RoutingEngine::isSystemPackage(package)) return false;
 
         Context ctx(api_, env_);
-        if (!ConfigManager::globalInit(ctx) || ConfigManager::isAppBlacklisted(package)) return false;
+        if (!ConfigManager::loadFor(ctx, package) || ConfigManager::isAppBlacklisted(package)) return false;
 
         profile_ = ConfigManager::getProfileForApp(package);
         const bool cpuSpoof = ConfigManager::isCpuSpoofApp(package);
@@ -78,9 +88,9 @@ private:
             profile_.emplace();
             profile_->soc_model = "SM8650";
             profile_->soc_manufacturer = "Qualcomm";
-            profile_->soc_id = "519";
+            profile_->soc_id = "557";
         }
-        LOGI("%s: model=%s cpu=%d gpu=%d", process.get(),
+        LOGI("%s: model=%s cpu=%d gpu=%d", process.c_str(),
              profile_->model.empty() ? "(unchanged)" : profile_->model.c_str(), cpuSpoof, gpuSpoof);
 
         if (mainProcess) CompanionManager(ctx).startSession(args->uid);

@@ -14,7 +14,7 @@
       "GL_RENDERER": "Adreno (TM) 750",
       "SOC_MODEL": "SM8650",
       "SOC_MANUFACTURER": "Qualcomm",
-      "SOC_ID": "519",
+      "SOC_ID": "557",
       "ANDROID_VERSION": "16",
       "SECURITY_PATCH": "2026-04-05"
     },
@@ -50,7 +50,7 @@
       "GL_RENDERER": "Adreno (TM) 750",
       "SOC_MODEL": "SM8650",
       "SOC_MANUFACTURER": "Qualcomm",
-      "SOC_ID": "519",
+      "SOC_ID": "557",
       "ANDROID_VERSION": "15",
       "SECURITY_PATCH": "2025-05-01"
     },
@@ -81,7 +81,7 @@
       "BOARD": "caiman",
       "HARDWARE": "caiman",
       "GL_VENDOR": "ARM",
-      "GL_RENDERER": "Mali-G715 MC7",
+      "GL_RENDERER": "Mali-G715",
       "SOC_MODEL": "Tensor G4",
       "SOC_MANUFACTURER": "Google",
       "SOC_ID": "",
@@ -392,6 +392,144 @@
       "type": "exact",
       "pattern": "com.levelinfinite.sgame",
       "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.levelinfinite.sgameGlobal",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.tencent.lolm",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.mobile.legends.usa",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.moonton.mobilelegends.ymzg",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.moonton.mobilelegends.samsung",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.moonton.mobilelegends.huawei",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.levelinfinite.aov",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.garena.game.kgvn",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.garena.game.kgid",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.garena.game.kgth",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.garena.game.kgtw",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.garena.game.kgph",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.ngame.allstar.eu",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.tencent.ngjp",
+      "profile": "SAMSUNG_S24_ULTRA",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.tencent.tmgp.cod",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.proxima.dfm",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.proximabeta.mf.uamo",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.kurogame.wutheringwaves.global",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.madfingergames.legends",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.gameloft.android.ANMP.GloftA9HM",
+      "profile": "REDMAGIC_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.HoYoverse.Nap",
+      "profile": "PIXEL_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.pearlabyss.blackdesertm",
+      "profile": "PIXEL_9_PRO",
+      "priority": 50
+    },
+    {
+      "type": "exact",
+      "pattern": "com.garena.game.ffi",
+      "profile": "PIXEL_9_PRO",
       "priority": 50
     }
   ],

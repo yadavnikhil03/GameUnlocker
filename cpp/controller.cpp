@@ -17,6 +17,8 @@
 #include <cstdarg>
 #include <cstdint>
 #include <ctime>
+#include <dirent.h>
+#include <fnmatch.h>
 #include <sys/stat.h>
 #include <unordered_set>
 #include <utility>
@@ -83,31 +85,21 @@ static bool               g_perf_active = false;
 static bool               g_shutting_down = false;
 static volatile std::sig_atomic_t g_stop_requested = 0;
 
+enum class Limit { None, AtLeast, AtMost };
+
 struct PerfBaselineEntry {
     std::string key;
     std::string saved;
     std::string applied;
+    Limit limit = Limit::None;
 };
 
 static std::vector<PerfBaselineEntry> g_perf_baseline;
 static constexpr const char* PERF_BASELINE_PATH = "/data/adb/gameunlocker/perf_baseline";
+static constexpr size_t kMaxPerfEntries = 64;
 
 static void handleStopSignal(int) {
     g_stop_requested = 1;
-}
-
-static std::string findKgslPath() {
-
-    static const char* const KGSL_PATHS[] = {
-        "/sys/class/kgsl/kgsl-3d0",
-        "/sys/kernel/gpu/gpu0",
-        nullptr
-    };
-    for (int i = 0; KGSL_PATHS[i]; ++i) {
-        struct stat st{};
-        if (stat(KGSL_PATHS[i], &st) == 0) return KGSL_PATHS[i];
-    }
-    return {};
 }
 
 static bool readSmallFile(const char* path, std::string& value, size_t maxBytes, bool* missing = nullptr) {
@@ -198,30 +190,38 @@ static std::vector<std::string> splitFields(const std::string& line) {
     return fields;
 }
 
+// Everything performance mode may change. Nothing else is ever written, or restored from disk.
 static bool isAllowedBaselineTarget(const std::string& key) {
-    // Older versions changed this one. Kept so that their saved baseline can still be restored.
-    if (key == "/proc/sys/vm/swappiness") return true;
-    for (int i = 0; i < 8; ++i) {
-        char path[160];
-        snprintf(path, sizeof(path),
-                 "/sys/devices/system/cpu/cpufreq/policy%d/schedutil/up_rate_limit_us", i);
-        if (key == path) return true;
-        snprintf(path, sizeof(path),
-                 "/sys/devices/system/cpu/cpufreq/policy%d/schedutil/down_rate_limit_us", i);
-        if (key == path) return true;
-    }
-    static const char* const GPU_ROOTS[] = {
-        "/sys/class/kgsl/kgsl-3d0",
-        "/sys/kernel/gpu/gpu0",
-        nullptr
+    static const char* const kNodes[] = {
+        // Adreno
+        "/sys/class/kgsl/kgsl-3d0/devfreq/governor",
+        "/sys/class/kgsl/kgsl-3d0/devfreq/min_freq",
+        "/sys/class/kgsl/kgsl-3d0/min_pwrlevel",
+        "/sys/class/kgsl/kgsl-3d0/idle_timer",
+        "/sys/kernel/gpu/gpu0/devfreq/governor",
+        "/sys/kernel/gpu/gpu0/devfreq/min_freq",
+        "/sys/kernel/gpu/gpu0/min_pwrlevel",
+        "/sys/kernel/gpu/gpu0/idle_timer",
+        // MediaTek, Exynos, Tensor, and other Mali or PowerVR chips
+        "/sys/kernel/ged/hal/custom_boost_gpu_freq",
+        "/sys/kernel/gpu/gpu_min_clock",
+        "/sys/devices/platform/*.mali/scaling_min_freq",
+        "/sys/class/devfreq/*/min_freq",
+        // CPU
+        "/sys/devices/system/cpu/cpufreq/*/up_rate_limit_us",
+        "/sys/devices/system/cpu/cpufreq/*/down_rate_limit_us",
+        "/sys/devices/system/cpu/cpufreq/*/*/up_rate_limit_us",
+        "/sys/devices/system/cpu/cpufreq/*/*/down_rate_limit_us",
+        "/sys/devices/system/cpu/cpufreq/*/rate_limit_us",
+        "/sys/devices/system/cpu/cpufreq/*/*/rate_limit_us",
+        "/sys/devices/system/cpu/cpufreq/*/min_sample_time",
+        "/sys/devices/system/cpu/cpufreq/*/*/min_sample_time",
+        "/sys/devices/system/cpu/cpu*/cpufreq/*/min_sample_time",
+        // Only older versions changed this one. Their saved value can still be restored.
+        "/proc/sys/vm/swappiness",
     };
-    for (int i = 0; GPU_ROOTS[i]; ++i) {
-        const std::string root = GPU_ROOTS[i];
-        if (key == root + "/devfreq/governor" ||
-            key == root + "/devfreq/min_freq" ||
-            key == root + "/idle_timer") {
-            return true;
-        }
+    for (const char* node : kNodes) {
+        if (fnmatch(node, key.c_str(), FNM_PATHNAME | FNM_PERIOD) == 0) return true;
     }
     return false;
 }
@@ -322,7 +322,7 @@ static bool parseBaselineEntries(const std::string& contents, std::vector<PerfBa
             return false;
         }
         entries.push_back(std::move(entry));
-        if (entries.size() > 32) return false;
+        if (entries.size() > kMaxPerfEntries) return false;
         start = end + 1;
     }
     return true;
@@ -405,6 +405,129 @@ static bool daemonIsRunning() {
     return true;
 }
 
+static std::string readNode(const std::string& path) {
+    char value[1024] = {0};
+    gameunlocker::selinux::safe_sysfs_read(path.c_str(), value, sizeof(value));
+    return value;
+}
+
+static std::vector<std::string> listDirectory(const std::string& path) {
+    std::vector<std::string> names;
+    DIR* dir = opendir(path.c_str());
+    if (!dir) return names;
+    while (const dirent* entry = readdir(dir)) {
+        if (entry->d_name[0] != '.') names.emplace_back(entry->d_name);
+    }
+    closedir(dir);
+    return names;
+}
+
+static bool satisfies(Limit limit, long current, long wanted) {
+    return limit == Limit::AtLeast ? current >= wanted : current <= wanted;
+}
+
+static bool planChange(const std::string& path, const std::string& value, Limit limit = Limit::None) {
+    const std::string current = readNode(path);
+    if (current.empty() || g_perf_baseline.size() >= kMaxPerfEntries) return false;
+    g_perf_baseline.push_back({path, current, value, limit});
+    return true;
+}
+
+// Changes a number only if that makes the phone react faster than it already does.
+static bool planLimit(const std::string& path, Limit limit, long wanted) {
+    const std::string current = readNode(path);
+    if (current.empty()) return false;
+    if (satisfies(limit, std::atol(current.c_str()), wanted)) return true;
+    return planChange(path, std::to_string(wanted), limit);
+}
+
+// Raises the lowest GPU speed to about half of the top one. The GPU no longer has to climb from
+// idle in the middle of a frame, and unlike a locked top speed it can still slow down and cool off.
+static bool planGpuFloor(const std::string& minNode, const std::string& maxNode, const std::string& tableNode) {
+    const long top = std::atol(readNode(maxNode).c_str());
+    const std::string table = readNode(tableNode);
+    long floor = 0;
+    for (const char* pos = table.c_str(); *pos;) {
+        char* end = nullptr;
+        const long speed = std::strtol(pos, &end, 10);
+        if (end == pos) {
+            ++pos;
+            continue;
+        }
+        pos = end;
+        if (speed >= top / 2 && speed <= top && (floor == 0 || speed < floor)) floor = speed;
+    }
+    return top > 0 && floor > 0 && planLimit(minNode, Limit::AtLeast, floor);
+}
+
+static const char* planGpu() {
+    for (const std::string root : {"/sys/class/kgsl/kgsl-3d0", "/sys/kernel/gpu/gpu0"}) {
+        const std::string devfreq = root + "/devfreq/";
+        const bool governor = planChange(devfreq + "governor", "performance");
+        bool floor = planGpuFloor(devfreq + "min_freq", devfreq + "max_freq", devfreq + "available_frequencies");
+        if (!floor) {
+            const long levels = std::atol(readNode(root + "/num_pwrlevels").c_str());
+            floor = levels > 1 && planLimit(root + "/min_pwrlevel", Limit::AtMost, (levels - 1) / 2);
+        }
+        const bool idle = planLimit(root + "/idle_timer", Limit::AtLeast, 80);
+        if (governor || floor || idle) return "Adreno";
+    }
+
+    // MediaTek counts speed steps from the top, 0 is the fastest.
+    const std::string ged = "/sys/kernel/ged/hal/";
+    const long steps = std::atol(readNode(ged + "total_gpu_freq_level_count").c_str());
+    if (steps > 1 && planLimit(ged + "custom_boost_gpu_freq", Limit::AtMost, (steps - 1) / 2)) return "MediaTek";
+
+    const std::string exynos = "/sys/kernel/gpu/";
+    if (planGpuFloor(exynos + "gpu_min_clock", exynos + "gpu_max_clock", exynos + "gpu_freq_table")) return "Exynos";
+
+    for (const std::string& device : listDirectory("/sys/devices/platform")) {
+        if (fnmatch("*.mali", device.c_str(), 0) != 0) continue;
+        const std::string mali = "/sys/devices/platform/" + device + "/";
+        if (planGpuFloor(mali + "scaling_min_freq", mali + "scaling_max_freq", mali + "available_frequencies")) {
+            return "Tensor";
+        }
+    }
+
+    // Unisoc and others. The same folder also has memory buses, which stay as they are.
+    for (const std::string& device : listDirectory("/sys/class/devfreq")) {
+        if (device != "gpufreq" && fnmatch("*.gpu", device.c_str(), 0) != 0 &&
+            fnmatch("*.gpu[0-9]", device.c_str(), 0) != 0 && fnmatch("*.mali", device.c_str(), 0) != 0) {
+            continue;
+        }
+        const std::string gpu = "/sys/class/devfreq/" + device + "/";
+        if (planGpuFloor(gpu + "min_freq", gpu + "max_freq", gpu + "available_frequencies")) return "devfreq";
+    }
+    return nullptr;
+}
+
+// Lets the CPU speed up sooner and hold its speed between frames. The settings are in a folder
+// named after the governor (schedutil, walt, sugov_ext, ...), one per cluster or one for all.
+static bool planCpu() {
+    const std::string root = "/sys/devices/system/cpu/cpufreq/";
+    bool found = false;
+    for (const std::string& entry : listDirectory(root)) {
+        std::string folder = root + entry;
+        if (entry.rfind("policy", 0) == 0) folder += "/" + readNode(folder + "/scaling_governor");
+        found |= planLimit(folder + "/up_rate_limit_us", Limit::AtMost, 500);
+        found |= planLimit(folder + "/down_rate_limit_us", Limit::AtLeast, 20000);
+        // Kernels without the two limits above use one for both directions. 2 ms is the
+        // highest default of current kernels, older ones wait up to 10 ms.
+        found |= planLimit(folder + "/rate_limit_us", Limit::AtMost, 2000);
+        // The "interactive" governor of older phones.
+        found |= planLimit(folder + "/min_sample_time", Limit::AtLeast, 40000);
+    }
+    if (found) return true;
+
+    // Kernels before 4.4 have no policy folders and may keep the governor's settings per CPU.
+    for (const std::string& cpu : listDirectory("/sys/devices/system/cpu")) {
+        if (fnmatch("cpu[0-9]*", cpu.c_str(), 0) != 0) continue;
+        found |= planLimit("/sys/devices/system/cpu/" + cpu + "/cpufreq/interactive/min_sample_time",
+                           Limit::AtLeast, 40000);
+    }
+    return found;
+}
+
 static void applyPerfModeLocked() {
     if (g_perf_active) return;
     if (!restorePersistedBaseline()) {
@@ -413,73 +536,11 @@ static void applyPerfModeLocked() {
     }
 
     g_perf_baseline.clear();
-    auto addSysfs = [](const std::string& path, const std::string& applied) {
-        char current[128] = {0};
-        if (!gameunlocker::selinux::safe_sysfs_read(path.c_str(), current, sizeof(current))) {
-            return false;
-        }
-        g_perf_baseline.push_back({path, current, applied});
-        return true;
-    };
+    const char* gpu = planGpu();
+    const bool cpu = planCpu();
+    LOGI("Performance controls: GPU %s, CPU %s", gpu ? gpu : "none", cpu ? "found" : "none");
 
-    std::string kgsl = findKgslPath();
-    if (!kgsl.empty()) {
-        char buf[64] = {0};
-        addSysfs(kgsl + "/devfreq/governor", "performance");
-
-        std::string minFreqPath = kgsl + "/devfreq/min_freq";
-        if (gameunlocker::selinux::safe_sysfs_read(minFreqPath.c_str(), buf, sizeof(buf))) {
-            const std::string savedMinFreq = buf;
-            std::string maxFreqPath = kgsl + "/devfreq/max_freq";
-            std::string availablePath = kgsl + "/devfreq/available_frequencies";
-            if (gameunlocker::selinux::safe_sysfs_read(maxFreqPath.c_str(), buf, sizeof(buf))) {
-                long maxFreq = std::strtol(buf, nullptr, 10);
-                char available[512] = {0};
-                if (maxFreq > 0 &&
-                    gameunlocker::selinux::safe_sysfs_read(
-                        availablePath.c_str(), available, sizeof(available))) {
-                    long target = maxFreq / 2;
-                    long chosen = 0;
-                    char* token = std::strtok(available, " \t\n");
-                    while (token) {
-                        long frequency = std::strtol(token, nullptr, 10);
-                        if (frequency >= target && frequency <= maxFreq &&
-                            (chosen == 0 || frequency < chosen)) {
-                            chosen = frequency;
-                        }
-                        token = std::strtok(nullptr, " \t\n");
-                    }
-                    if (chosen > 0) {
-                        g_perf_baseline.push_back(
-                            {minFreqPath, savedMinFreq, std::to_string(chosen)});
-                    }
-                }
-            }
-        }
-
-        addSysfs(kgsl + "/idle_timer", "80");
-        LOGI("Adreno performance mode prepared (%s)", kgsl.c_str());
-    }
-    for (int i = 0; i < 8; ++i) {
-        char path[128];
-        char buf[32] = {0};
-        snprintf(path, sizeof(path),
-                 "/sys/devices/system/cpu/cpufreq/policy%d/schedutil/up_rate_limit_us", i);
-        if (gameunlocker::selinux::safe_sysfs_read(path, buf, sizeof(buf))) {
-            g_perf_baseline.push_back({path, buf, "500"});
-        }
-
-        snprintf(path, sizeof(path),
-                 "/sys/devices/system/cpu/cpufreq/policy%d/schedutil/down_rate_limit_us", i);
-        if (gameunlocker::selinux::safe_sysfs_read(path, buf, sizeof(buf))) {
-            g_perf_baseline.push_back({path, buf, "20000"});
-        }
-    }
-
-    if (g_perf_baseline.empty()) {
-        LOGW("No readable performance controls found; tuning was not applied");
-        return;
-    }
+    if (g_perf_baseline.empty()) return;
     if (!writeBaselineState(g_perf_baseline)) {
         g_perf_baseline.clear();
         LOGE("Performance tuning skipped because its baseline could not be saved");
@@ -501,6 +562,20 @@ static void applyPerfModeLocked() {
     }
     if (adjusted && !writeBaselineState(g_perf_baseline)) {
         LOGW("Could not update the saved performance baseline");
+    }
+}
+
+// Vendor services reset these limits after their own short boosts, so put them back.
+static void holdLimits() {
+    std::lock_guard<std::mutex> lock(g_perf_mutex);
+    if (!g_perf_active) return;
+    for (const auto& entry : g_perf_baseline) {
+        if (entry.limit == Limit::None) continue;
+        const std::string current = readNode(entry.key);
+        if (!current.empty() &&
+            !satisfies(entry.limit, std::atol(current.c_str()), std::atol(entry.applied.c_str()))) {
+            gameunlocker::selinux::safe_sysfs_write(entry.key.c_str(), entry.applied.c_str());
+        }
     }
 }
 
@@ -574,11 +649,18 @@ static void trackSession(uid_t uid, pid_t pid) {
 
     const int pidFd = static_cast<int>(syscall(__NR_pidfd_open, pid, 0));
     bool active = false;
+    bool wasInUse = false;
     while (true) {
         const bool inUse = isInUse(pid);
-        if (inUse != active) {
-            active = inUse;
+        // Phones boost everything for a moment while an app opens. Waiting one
+        // round keeps that boost from being saved as the normal value.
+        const bool wanted = inUse && (active || wasInUse);
+        wasInUse = inUse;
+        if (wanted != active) {
+            active = wanted;
             setSessionActive(uid, active);
+        } else if (active) {
+            holdLimits();
         }
 
         // poll() ignores a negative fd, which leaves a plain timeout.

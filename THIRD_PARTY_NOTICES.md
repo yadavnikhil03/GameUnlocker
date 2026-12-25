@@ -4,7 +4,7 @@ This project includes ideas and implementation patterns inspired by:
 
 - COPG (Call Of PUBG Gaming) by AlirezaParsi
   - Repository: https://github.com/AlirezaParsi/COPG
-- ByteHook 1.0.10 (`cpp/bytehook`), with a local change for 16 KB pages
+- ByteHook 1.0.10 (`cpp/bytehook`), with local changes for 16 KB pages and for NeoZygisk
   - Repository: https://github.com/bytedance/bhook
   - License: MIT
 - JSON for Modern C++ (`cpp/include/nlohmann`)

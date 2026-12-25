@@ -2,10 +2,8 @@
 /build/
 /build_*/
 /zygisk/
-gu_controller_arm64
-gu_controller_armv7
-jq_arm64
-jq_armv7
+/gu_controller_*
+/jq_*
 *.zip
 *.apk
 release_msg.txt
@@ -31,12 +29,3 @@ logs/
 *.iml
 .DS_Store
 Thumbs.db
-
-# Agent instructions, skills, and local workspace files
-.agents/
-.claude/
-.cursor/
-.gemini/
-AGENTS.md
-CLAUDE.md
-GEMINI.md

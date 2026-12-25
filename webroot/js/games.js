@@ -12,12 +12,18 @@ import {
 const dialog = $('#game-dialog');
 const search = $('#games-search');
 
-function gameNote({ pkg, phone, gpu, cpu }) {
+// Android 12 brought the game service that this needs.
+const canScale = () => state.device?.sdk >= 31;
+
+function gameNote({ pkg, phone, gpu, cpu, scale }) {
   if (leftAlone().includes(pkg)) return 'Left alone, see Settings';
   const showsGpu = gpu && canShowGpu(phones()[phone]?.GL_RENDERER);
   const chips = [showsGpu && 'graphics', cpu && 'processor'].filter(Boolean).join(' and ');
-  if (!phone) return `Only the ${chips} name changes`;
-  return phoneName(phone) + (chips ? ` + ${chips} name` : '');
+  return [
+    phone ? phoneName(phone) : 'Your own phone',
+    chips && `${chips} name`,
+    scale !== 'full' && `${scale * 100}% resolution`,
+  ].filter(Boolean).join(' + ');
 }
 
 function gameTile(game) {
@@ -101,9 +107,22 @@ function chipSwitch(name, title, checked) {
     </label>`;
 }
 
+function scaleChoice(chosen) {
+  const choices = [['full', 'Full'], ['0.85', '85%'], ['0.7', '70%'], ['0.5', '50%']];
+  return html`
+    <fieldset class="scale">
+      <legend>Resolution</legend>
+      <p>Lower is faster and keeps the phone cooler, but the picture gets softer.</p>
+      <div class="segments">
+        ${choices.map(([value, label]) => html`
+          <label><input type="radio" name="scale" value="${value}" ${value === chosen && html`checked`}><span>${label}</span></label>`)}
+      </div>
+    </fieldset>`;
+}
+
 function showEditor(pkg) {
   const game = findGame(pkg);
-  const isNew = !game.phone && !game.cpu;
+  const isNew = !game.phone && !game.cpu && game.scale === 'full';
   render(dialog, html`
     <form class="stage">
       <header class="sheet-head">
@@ -112,6 +131,7 @@ function showEditor(pkg) {
       </header>
       <div class="stage-phones"></div>
       <div class="stage-panel">
+        ${canScale() && scaleChoice(game.scale)}
         <fieldset>
           <legend>Extra changes</legend>
           <p>Most games don't need these. Anti-cheat can notice them, so leave them off unless a setting stays
@@ -128,7 +148,7 @@ function showEditor(pkg) {
   dialog.scrollTop = 0;
 
   const form = $('form', dialog);
-  const update = () => updateEditor(form);
+  const update = () => updateEditor(pkg, form);
   showPhoneStage(form, { title: `${appName(pkg)} sees`, chosen: game.phone });
   form.addEventListener('change', update);
   form.addEventListener('submit', event => {
@@ -145,7 +165,10 @@ function gpuNote(renderer, fits) {
   return `Shows ${renderer}. Can cause graphics glitches.`;
 }
 
-function updateEditor(form) {
+// Without the choice on screen, or with another value in config.json, it stays as it is.
+const chosenScale = (pkg, form) => form.elements.scale?.value || findGame(pkg).scale;
+
+function updateEditor(pkg, form) {
   const { phone, gpu, cpu } = form.elements;
   const profile = phones()[phone.value];
   const renderer = profile?.GL_RENDERER;
@@ -156,12 +179,12 @@ function updateEditor(form) {
   if (gpu.disabled) gpu.checked = graphicsOnly && fits;
   $('#gpu-note').textContent = gpuNote(renderer, fits);
   $('#cpu-note').textContent = `Shows ${profile?.SOC_MODEL || 'Snapdragon 8 Gen 3'}. Your real speed stays the same.`;
-  $('[data-save]', form).disabled = (!phone.value || (graphicsOnly && !fits)) && !cpu.checked;
+  $('[data-save]', form).disabled = (!phone.value || (graphicsOnly && !fits)) && !cpu.checked && chosenScale(pkg, form) === 'full';
 }
 
 async function save(pkg, form) {
   const { phone, gpu, cpu } = form.elements;
-  const next = { pkg, phone: phone.value, gpu: gpu.checked, cpu: cpu.checked };
+  const next = { pkg, phone: phone.value, gpu: gpu.checked, cpu: cpu.checked, scale: chosenScale(pkg, form) };
   if (await attempt($('[data-save]', form), () => saveGame(next))) {
     dialog.close();
     toast(`Saved. Close ${appName(pkg)} fully and open it again.`);
