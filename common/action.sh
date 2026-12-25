@@ -79,6 +79,15 @@ if pm list packages 2>/dev/null | grep -q "io.github.a13e300.ksuwebui"; then
     exit 0
 fi
 
+# WebUI X, under its newer and its older package name. A missing app is an error for "am start".
+for app in com.dergoogler.mmrl.webuix com.dergoogler.mmrl.wx; do
+    if am start --user 0 -n "$app/.ui.activity.webui.WebUIActivity" -e MOD_ID "Game-Unlocker" 2>&1 | grep -qi "error"; then
+        continue
+    fi
+    echo "Opened in WebUI X."
+    exit 0
+done
+
 BB=$(find_busybox)
 
 if [ -z "$BB" ]; then
