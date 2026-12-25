@@ -15,6 +15,7 @@
 - Puts its values back when a vendor service resets them in the middle of a game.
 
 ### Fixed
+- With Magisk's built-in Zygisk, the Graphics name switch could crash a game at launch.
 - The Graphics name and Processor name switches did nothing for most games under NeoZygisk.
 - The Processor name was not changed for every way a game can read it.
 - Magisk 24 and 25 did not load the module.

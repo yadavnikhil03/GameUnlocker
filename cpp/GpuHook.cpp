@@ -85,40 +85,19 @@ static const char* spoofed_gl_string(unsigned int name) {
     return nullptr;
 }
 
-static jstring (*orig_GLES20_glGetString)(JNIEnv*, jclass, jint) = nullptr;
-static jstring (*orig_GLES30_glGetString)(JNIEnv*, jclass, jint) = nullptr;
-static jstring (*orig_GLES31_glGetString)(JNIEnv*, jclass, jint) = nullptr;
-static jstring (*orig_GLES32_glGetString)(JNIEnv*, jclass, jint) = nullptr;
+static jstring (*orig_glGetString)(JNIEnv*, jclass, jint) = nullptr;
 
-static jstring handleJniGlGetString(JNIEnv* env, jclass clazz, jint name,
-                                    jstring (*orig)(JNIEnv*, jclass, jint)) {
-    if (!orig) return nullptr;
+static jstring my_jni_glGetString(JNIEnv* env, jclass clazz, jint name) {
     const char* spoofed = spoofed_gl_string(static_cast<unsigned int>(name));
-    if (!spoofed) return orig(env, clazz, name);
+    if (!spoofed) return orig_glGetString(env, clazz, name);
 
-    jstring renderer = orig(env, clazz, GL_RENDERER);
-    if (!renderer) return orig(env, clazz, name);
+    jstring renderer = orig_glGetString(env, clazz, GL_RENDERER);
+    if (!renderer) return orig_glGetString(env, clazz, name);
     const char* chars = env->GetStringUTFChars(renderer, nullptr);
     const bool allowed = canSpoofGpu(chars);
     if (chars) env->ReleaseStringUTFChars(renderer, chars);
     env->DeleteLocalRef(renderer);
-    return allowed ? env->NewStringUTF(spoofed) : orig(env, clazz, name);
-}
-
-static jstring my_GLES20_glGetString(JNIEnv* env, jclass clazz, jint name) {
-    return handleJniGlGetString(env, clazz, name, orig_GLES20_glGetString);
-}
-
-static jstring my_GLES30_glGetString(JNIEnv* env, jclass clazz, jint name) {
-    return handleJniGlGetString(env, clazz, name, orig_GLES30_glGetString);
-}
-
-static jstring my_GLES31_glGetString(JNIEnv* env, jclass clazz, jint name) {
-    return handleJniGlGetString(env, clazz, name, orig_GLES31_glGetString);
-}
-
-static jstring my_GLES32_glGetString(JNIEnv* env, jclass clazz, jint name) {
-    return handleJniGlGetString(env, clazz, name, orig_GLES32_glGetString);
+    return allowed ? env->NewStringUTF(spoofed) : orig_glGetString(env, clazz, name);
 }
 
 typedef const unsigned char* (*native_glGetString_t)(unsigned int);
@@ -252,30 +231,17 @@ bool GpuHook::onEnable(const Context& ctx) {
         return false;
     }
 
-    bool anyJniHooked = false;
-    struct GlTarget {
-        const char* className;
-        jstring (*proxy)(JNIEnv*, jclass, jint);
-        jstring (**orig)(JNIEnv*, jclass, jint);
-    };
-    const GlTarget targets[] = {
-        {"android/opengl/GLES20", my_GLES20_glGetString, &orig_GLES20_glGetString},
-        {"android/opengl/GLES30", my_GLES30_glGetString, &orig_GLES30_glGetString},
-        {"android/opengl/GLES31", my_GLES31_glGetString, &orig_GLES31_glGetString},
-        {"android/opengl/GLES32", my_GLES32_glGetString, &orig_GLES32_glGetString},
-    };
-    for (const auto& t : targets) {
-        JNINativeMethod method = {"glGetString", "(I)Ljava/lang/String;", reinterpret_cast<void*>(t.proxy)};
-        api->hookJniNativeMethods(env, t.className, &method, 1);
-        if (method.fnPtr) {
-            *t.orig = reinterpret_cast<jstring (*)(JNIEnv*, jclass, jint)>(method.fnPtr);
-            anyJniHooked = true;
-        }
-    }
+    // GLES30, GLES31 and GLES32 inherit this method. Hooking it through them as well would replace
+    // it again, and Magisk then returns an original that leads back into the hook.
+    JNINativeMethod method = {"glGetString", "(I)Ljava/lang/String;", reinterpret_cast<void*>(my_jni_glGetString)};
+    api->hookJniNativeMethods(env, "android/opengl/GLES20", &method, 1);
+    orig_glGetString = reinterpret_cast<jstring (*)(JNIEnv*, jclass, jint)>(method.fnPtr);
+    const bool jniHooked = method.fnPtr != nullptr;
+
     const int ret = initNativeHooks();
     if (ret != 0) {
         LOGE("GpuHook: ByteHook init failed (%d)", ret);
-        return anyJniHooked;
+        return jniHooked;
     }
     const struct {
         const char* symbol;
@@ -299,7 +265,7 @@ bool GpuHook::onEnable(const Context& ctx) {
     LOGI("GpuHook: vendor='%s' renderer='%s' (JNI hooked=%d, native hooks requested)",
          spoofed_gl_vendor() ? spoofed_gl_vendor() : "(none)",
          spoofed_gl_renderer() ? spoofed_gl_renderer() : "(none)",
-         anyJniHooked ? 1 : 0);
+         jniHooked ? 1 : 0);
     return true;
 }
 REGISTER_HOOK(GpuHook);
