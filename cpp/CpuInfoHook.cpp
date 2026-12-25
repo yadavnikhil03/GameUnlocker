@@ -204,6 +204,13 @@ static FILE* my_fopen(const char* pathname, const char* mode) {
     return BYTEHOOK_CALL_PREV(my_fopen, pathname, mode);
 }
 
+// Java reads files through these two system libraries.
+static bool shouldHook(const char* path, void*) {
+    if (isAppLibrary(path)) return true;
+    const char* name = path ? strrchr(path, '/') : nullptr;
+    return name && (strcmp(name, "/libjavacore.so") == 0 || strcmp(name, "/libopenjdk.so") == 0);
+}
+
 bool CpuInfoHook::onEnable(const Context& /*ctx*/) {
     if (!enabled_) return false;
     if (!buildCpuInfoPayload(hardware_, g_cpuinfo_payload)) {
@@ -217,11 +224,23 @@ bool CpuInfoHook::onEnable(const Context& /*ctx*/) {
         return false;
     }
 
-    bytehook_hook_all(nullptr, "open", reinterpret_cast<void*>(my_open), nullptr, nullptr);
-    bytehook_hook_all(nullptr, "openat", reinterpret_cast<void*>(my_openat), nullptr, nullptr);
-    bytehook_hook_all(nullptr, "__open_2", reinterpret_cast<void*>(my___open_2), nullptr, nullptr);
-    bytehook_hook_all(nullptr, "__openat_2", reinterpret_cast<void*>(my___openat_2), nullptr, nullptr);
-    bytehook_hook_all(nullptr, "fopen", reinterpret_cast<void*>(my_fopen), nullptr, nullptr);
+    // The names with 64 are the same functions, each library imports one or the other.
+    const struct {
+        const char* symbol;
+        void* proxy;
+    } hooks[] = {
+        {"open", reinterpret_cast<void*>(my_open)},
+        {"open64", reinterpret_cast<void*>(my_open)},
+        {"openat", reinterpret_cast<void*>(my_openat)},
+        {"openat64", reinterpret_cast<void*>(my_openat)},
+        {"__open_2", reinterpret_cast<void*>(my___open_2)},
+        {"__openat_2", reinterpret_cast<void*>(my___openat_2)},
+        {"fopen", reinterpret_cast<void*>(my_fopen)},
+        {"fopen64", reinterpret_cast<void*>(my_fopen)},
+    };
+    for (const auto& hook : hooks) {
+        bytehook_hook_partial(shouldHook, nullptr, nullptr, hook.symbol, hook.proxy, nullptr, nullptr);
+    }
 
     LOGI("CpuInfoHook: active (hardware='%s')", hardware_.c_str());
     return true;

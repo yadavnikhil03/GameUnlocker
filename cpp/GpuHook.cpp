@@ -240,8 +240,8 @@ static egl_proc_fn_t my_vkGetDeviceProcAddr(void* device, const char* pName) {
 }
 
 // Android's own renderer picks driver workarounds by GPU name, so it must keep seeing the real one.
-static bool isAppLibrary(const char* path, void*) {
-    return path && strncmp(path, "/data/", 6) == 0;
+static bool shouldHook(const char* path, void*) {
+    return isAppLibrary(path);
 }
 
 bool GpuHook::onEnable(const Context& ctx) {
@@ -294,7 +294,7 @@ bool GpuHook::onEnable(const Context& ctx) {
         {"vkGetDeviceProcAddr", reinterpret_cast<void*>(my_vkGetDeviceProcAddr), nullptr},
     };
     for (const auto& hook : hooks) {
-        bytehook_hook_partial(isAppLibrary, nullptr, nullptr, hook.symbol, hook.proxy, hook.onHooked, nullptr);
+        bytehook_hook_partial(shouldHook, nullptr, nullptr, hook.symbol, hook.proxy, hook.onHooked, nullptr);
     }
     LOGI("GpuHook: vendor='%s' renderer='%s' (JNI hooked=%d, native hooks requested)",
          spoofed_gl_vendor() ? spoofed_gl_vendor() : "(none)",
