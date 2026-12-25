@@ -17,13 +17,14 @@ Many games look at your phone's model to decide which settings you get. Game Unl
 ## Why use it
 
 - **Set up in a few taps.** Tap a game, swipe to a phone, save. There are no package names to type.
-- **About 50 games are ready to go.** You can add any other app you have installed.
+- **Over 70 games are ready to go.** You can add any other app you have installed.
+- **Lower resolution for weak phones.** A game can draw at 85%, 70% or 50% of your screen's resolution, which gives a slow graphics chip much less to do (Android 12+).
 - **Only your games are touched.** System apps are always skipped, and you can list banking or payment apps to leave alone.
 - **Nothing stays behind by default.** The module changes what the game sees, then unloads before the game starts.
 - **Performance mode while you play.** On phones that support it, the GPU and CPU react faster while a game is open and go back to normal afterwards.
 
 > [!NOTE]
-> Game Unlocker shows you more options, it does not make your phone faster. The game's developer has the final say, so some settings can stay locked.
+> A different phone shows you more options, it does not make yours faster. If a game stutters, lower its **Resolution**. The game's developer has the final say, so some settings can stay locked.
 
 ## What you need
 
@@ -43,11 +44,11 @@ Updates show up in your root manager, and your games and phones are kept.
 
 1. Open the WebUI:
    - **KernelSU, APatch, or MMRL:** open the module's page.
-   - **Magisk:** tap **Action** on the module. It opens in [KSU WebUI](https://github.com/KOWX712/KsuWebUIStandalone) if you have it, or in your browser for five minutes.
+   - **Magisk:** tap **Action** on the module. It opens in [KSU WebUI](https://github.com/KOWX712/KsuWebUIStandalone) or [WebUI X](https://github.com/MMRLApp/WebUI-X-Portable) if you have one of them, or in your browser for five minutes.
 2. Tap a game and swipe to the phone it should see.
 3. Save, close the game fully, and open it again.
 
-Leave **Graphics name** and **Processor name** off unless a setting stays locked. They have to stay in the game's memory, so anti-cheat can notice them.
+**Resolution** is safe to try, because Android itself does the scaling. Leave **Graphics name** and **Processor name** off unless a setting stays locked. They have to stay in the game's memory, so anti-cheat can notice them.
 
 ## Supported games
 
@@ -55,9 +56,9 @@ These are set up from the start. Regional versions of some games are included to
 
 | Phone the game sees | Games |
 | --- | --- |
-| **Samsung S24 Ultra** | BGMI, PUBG Mobile, Mobile Legends, Wild Rift, Valorant Mobile, Honor of Kings, EA Sports FC Mobile |
-| **RedMagic 9 Pro** | Call of Duty: Mobile, Warzone Mobile, Brawl Stars, Diablo Immortal, CarX Highway Racing, Shadow Fight 3 |
-| **Pixel 9 Pro** | Free Fire, Free Fire MAX, Genshin Impact, Honkai: Star Rail, Black Desert Mobile |
+| **Samsung S24 Ultra** | BGMI, PUBG Mobile, Mobile Legends, Wild Rift, Valorant Mobile, Honor of Kings, Arena of Valor, EA Sports FC Mobile |
+| **RedMagic 9 Pro** | Call of Duty: Mobile, Warzone Mobile, Delta Force, Arena Breakout, Wuthering Waves, Brawl Stars, Diablo Immortal, Asphalt 8, Asphalt Legends, CarX Highway Racing, Shadow Fight 3 |
+| **Pixel 9 Pro** | Free Fire, Free Fire MAX, Genshin Impact, Honkai: Star Rail, Zenless Zone Zero, Black Desert Mobile |
 | **Xiaomi 11T Pro** | Clash of Clans, Tower of Fantasy |
 
 You can also pick the Samsung S25 Ultra, or add your own phone on the **Phones** page.
@@ -104,7 +105,8 @@ When you [report a problem](https://github.com/yadavnikhil03/GameUnlocker/issues
 - **Device identity:** the Zygisk library updates `android.os.Build` and edits a private copy of the matching `ro.*` properties inside the game's process. Values that Android uses to find graphics drivers (`ro.hardware`, `ro.board.platform`, `ro.product.board`) stay real, and so does the API level.
 - **Graphics name (optional):** hooks the GLES and Vulkan calls that report the GPU. The name only changes within the same family, for example Adreno to Adreno, because a mismatch can crash games.
 - **Processor name (optional):** gives the game its own copy of `/proc/cpuinfo` with a different `Hardware` line. Nothing is mounted system-wide.
-- **Performance mode:** a root daemon, `gu_controller`, follows the game's process and adjusts Adreno and `schedutil` settings only while it is in use. It saves the original values first and restores them afterwards, even if it was stopped in between.
+- **Performance mode:** a root daemon, `gu_controller`, follows the game's process and, only while it is in use, raises the lowest GPU speed (Adreno, MediaTek, Exynos, Tensor, Unisoc) and lets the CPU governor react sooner. It saves the original values first and restores them afterwards, even if it was stopped in between.
+- **Resolution:** `cmd game`, the game service of Android 12 and newer, scales the picture. The setting is applied again after a restart and undone when the module is removed.
 - **WebUI:** plain JavaScript modules with no build step. In a browser it runs on a local server that only your phone can reach.
 
 Everything is stored in `/data/adb/modules/Game-Unlocker/config.json`.
