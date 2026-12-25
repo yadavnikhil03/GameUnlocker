@@ -122,41 +122,38 @@ mv "$MODPATH"/common/* "$MODPATH/" 2>/dev/null || true
 rmdir "$MODPATH/common" 2>/dev/null || true
 touch "$MODPATH/skip_mount" 2>/dev/null || true
 
-# Preserve user rules/profiles across module upgrades.
-OLD_CFG="/data/adb/modules/Game-Unlocker/config.json"
-if [ -f "$OLD_CFG" ] && [ -f "$MODPATH/config.json" ]; then
-  if [ -x "$MODPATH/jq" ] && "$MODPATH/jq" empty "$OLD_CFG" >/dev/null 2>&1; then
-    TMP_CFG="$MODPATH/config.merged.json"
-    if "$MODPATH/jq" -s '
-      (.[0].profiles * .[1].profiles) as $p |
-      ((.[0].routing_rules // []) + (.[1].routing_rules // []) | unique_by(.pattern)) as $r |
-      {
-        profiles: $p,
-        routing_rules: $r,
-        cpu_spoof: {
-          blacklist: (((.[0].cpu_spoof.blacklist // []) + (.[1].cpu_spoof.blacklist // [])) | unique),
-          with_cpu: (((.[0].cpu_spoof.with_cpu // []) + (.[1].cpu_spoof.with_cpu // [])) | unique)
-        },
-        gpu_spoof: (((.[0].gpu_spoof // []) + (.[1].gpu_spoof // [])) | unique)
-      }
-    ' "$OLD_CFG" "$MODPATH/config.json" > "$TMP_CFG" 2>/dev/null && [ -s "$TMP_CFG" ]; then
-      mv "$TMP_CFG" "$MODPATH/config.json"
-      ui_print "- Merged existing config.json"
-    else
-      rm -f "$TMP_CFG"
-      cp -af "$OLD_CFG" "$MODPATH/config.json"
-      ui_print "- Preserved existing config.json"
-    fi
+# Keep the user's games and phones. The defaults of the installed version show what they
+# removed or changed, so that the update leaves it that way.
+OLD_DIR="/data/adb/modules/Game-Unlocker"
+LAST_DEFAULTS="$OLD_DIR/config.default.json"
+[ -f "$LAST_DEFAULTS" ] || LAST_DEFAULTS=""
+cp "$MODPATH/config.json" "$MODPATH/config.default.json"
+if [ -f "$OLD_DIR/config.json" ]; then
+  # $LAST_DEFAULTS has no quotes on purpose: without that file jq gets two inputs and .[2] is null.
+  if "$MODPATH/jq" -s '
+    .[0] as $mine | .[1] as $new | .[2] as $last |
+    (.[0].profiles * .[1].profiles) as $profiles |
+    def merge(f): ($mine | f // []) + (($new | f // []) - ($last | f // [])) | unique;
+    def has_rule($pattern): any(.routing_rules[]?; .pattern == $pattern);
+    $mine + {
+      profiles: $profiles,
+      routing_rules: (
+        [$mine.routing_rules[]? | . as $rule |
+          if any($last.routing_rules[]?; . == $rule)
+          then first($new.routing_rules[] | select(.pattern == $rule.pattern)) // $rule
+          else $rule end] +
+        [$new.routing_rules[] | .pattern as $pattern |
+          select([$mine, $last] | any(has_rule($pattern)) | not)]
+        | map(select(.profile as $name | $profiles | has($name)))),
+      cpu_spoof: {blacklist: merge(.cpu_spoof.blacklist), with_cpu: merge(.cpu_spoof.with_cpu)},
+      gpu_spoof: merge(.gpu_spoof)
+    }
+  ' "$OLD_DIR/config.json" "$MODPATH/config.default.json" $LAST_DEFAULTS > "$MODPATH/config.json" 2>/dev/null; then
+    ui_print "- Merged existing config.json"
   else
-    cp -af "$OLD_CFG" "$MODPATH/config.json"
+    cp -af "$OLD_DIR/config.json" "$MODPATH/config.json"
     ui_print "- Preserved existing config.json"
   fi
-fi
-
-if [ -f "$MODPATH/config.json" ]; then
-  chmod 0644 "$MODPATH/config.json"
-else
-  ui_print "! Warning: config.json missing"
 fi
 
 SELINUX=$(getenforce 2>/dev/null || echo "Unknown")
