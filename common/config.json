@@ -81,7 +81,7 @@
       "BOARD": "caiman",
       "HARDWARE": "caiman",
       "GL_VENDOR": "ARM",
-      "GL_RENDERER": "Mali-G715 MC7",
+      "GL_RENDERER": "Mali-G715",
       "SOC_MODEL": "Tensor G4",
       "SOC_MANUFACTURER": "Google",
       "SOC_ID": "",
