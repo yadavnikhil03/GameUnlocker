@@ -76,7 +76,7 @@ private:
         if (RoutingEngine::isSystemPackage(package)) return false;
 
         Context ctx(api_, env_);
-        if (!ConfigManager::globalInit(ctx) || ConfigManager::isAppBlacklisted(package)) return false;
+        if (!ConfigManager::loadFor(ctx, package) || ConfigManager::isAppBlacklisted(package)) return false;
 
         profile_ = ConfigManager::getProfileForApp(package);
         const bool cpuSpoof = ConfigManager::isCpuSpoofApp(package);
