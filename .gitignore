@@ -31,12 +31,3 @@ logs/
 *.iml
 .DS_Store
 Thumbs.db
-
-# Agent instructions, skills, and local workspace files
-.agents/
-.claude/
-.cursor/
-.gemini/
-AGENTS.md
-CLAUDE.md
-GEMINI.md
