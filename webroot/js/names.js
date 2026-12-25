@@ -32,7 +32,27 @@ const KNOWN_GAME_NAMES = {
   'com.supercell.clashofclans': 'Clash of Clans',
   'com.supercell.clashroyale': 'Clash Royale',
   'com.proximabeta.mf.uamo': 'Arena Breakout',
-  'com.pearlabyss.blackdesertm.gl': 'Black Desert Mobile'
+  'com.pearlabyss.blackdesertm.gl': 'Black Desert Mobile',
+  'com.pearlabyss.blackdesertm': 'Black Desert Mobile (KR)',
+  'com.proxima.dfm': 'Delta Force',
+  'com.garena.game.df': 'Delta Force (Garena)',
+  'com.garena.game.ffi': 'Free Fire India',
+  'com.tencent.lolm': 'Wild Rift (CN)',
+  'com.levelinfinite.aov': 'Arena of Valor',
+  'com.ngame.allstar.eu': 'Arena of Valor EU',
+  'com.tencent.ngjp': 'Arena of Valor JP',
+  'com.garena.game.kgvn': 'Arena of Valor VN',
+  'com.garena.game.kgid': 'Arena of Valor ID',
+  'com.garena.game.kgth': 'Arena of Valor TH',
+  'com.garena.game.kgtw': 'Arena of Valor TW',
+  'com.garena.game.kgph': 'Arena of Valor PH',
+  'com.mobile.legends.usa': 'Mobile Legends US',
+  'com.moonton.mobilelegends.ymzg': 'Mobile Legends (CN)',
+  'com.moonton.mobilelegends.samsung': 'Mobile Legends (Samsung)',
+  'com.moonton.mobilelegends.huawei': 'Mobile Legends (Huawei)',
+  'com.madfingergames.legends': 'Shadowgun Legends',
+  'com.gameloft.android.ANMP.GloftA8HM': 'Asphalt 8',
+  'com.gameloft.android.ANMP.GloftA9HM': 'Asphalt Legends'
 };
 
 const GAME_PKG_RE = /(tencent|krafton|pubg|mihoyo|hoyoverse|garena|gameloft|supercell|activision|epicgames|riotgames|roblox|mojang|kurogame|netmarble|nexon|pearlabyss|levelinfinite|proximabeta|miniclip|zynga|rovio|kiloo|outfit7|dts\.freefire|mobile\.legends|ea\.gp|arena|valorant|fortnite|brawlstars|clash|asphalt|codm|\bgame\b|\.game\.|\.games\b|fps|moba)/i;
