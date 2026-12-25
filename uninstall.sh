@@ -80,6 +80,23 @@ if grep -q "cpuinfo_spoof\|gameunlocker" /proc/mounts 2>/dev/null; then
     umount /proc/cpuinfo 2>/dev/null || true
 fi
 
+# Android keeps the resolution of a game by itself. This may run early in the boot, before the
+# game service is up, and the module folder is gone by then.
+SCALED_GAMES=$(cat /data/adb/gameunlocker/scaled_games 2>/dev/null)
+if [ -n "$SCALED_GAMES" ]; then
+    GAME_SCALE=$(cat "$MODDIR/game-scale.sh")
+    (
+        tries=0
+        until [ "$(getprop sys.boot_completed)" = "1" ] || [ "$tries" -ge 120 ]; do
+            sleep 2
+            tries=$((tries + 1))
+        done
+        for pkg in $SCALED_GAMES; do
+            sh -c "$GAME_SCALE" game-scale.sh "$pkg" full
+        done
+    ) </dev/null >/dev/null 2>&1 &
+fi
+
 _log "Removing temporary files"
 rm -f  /data/local/tmp/gameunlocker_apps.json 2>/dev/null || true
 rm -rf /data/local/tmp/gameunlocker           2>/dev/null || true

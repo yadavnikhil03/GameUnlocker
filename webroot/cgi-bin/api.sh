@@ -15,6 +15,7 @@ ACTION=$(get_param "action")
 PKG=$(get_param "pkg")
 PROFILE=$(get_param "profile")
 MODE=$(get_param "mode")
+SCALE=$(get_param "scale")
 
 if [ ! -f "$MODDIR/auth_token" ]; then
     echo '{"error": "Unauthorized access: auth token not initialized."}'
@@ -90,6 +91,8 @@ validate_config() {
                 and ((.with_cpu // []) | type == "array" and all(.[]; valid_package)))
         )
         and (($config.gpu_spoof // []) | type == "array" and all(.[]; valid_package))
+        and (($config.render_scale // {}) | type == "object"
+            and all(to_entries[]; (.key | valid_package) and (.value | IN(0.5, 0.7, 0.85))))
     ' "$1" >/dev/null 2>&1
 }
 
@@ -185,6 +188,24 @@ elif [ "$ACTION" = "toggle_gpu" ]; then
         --arg pkg "$PKG" \
         '.gpu_spoof = (if ((.gpu_spoof // []) | index($pkg)) != null then .gpu_spoof - [$pkg] else (.gpu_spoof // []) + [$pkg] end)'
 
+elif [ "$ACTION" = "set_scale" ]; then
+    require_post
+    require_jq
+    PKG=$(urldecode "$PKG")
+    is_valid_package "$PKG" || { echo '{"success": false, "error": "invalid package name"}'; exit 0; }
+    case "$SCALE" in
+        full|0.5|0.7|0.85) ;;
+        *) echo '{"success": false, "error": "invalid scale"}'; exit 0 ;;
+    esac
+    if ! sh "$MODDIR/game-scale.sh" "$PKG" "$SCALE" >/dev/null 2>&1; then
+        echo '{"success": false, "error": "Android does not allow another resolution for this game."}'
+        exit 0
+    fi
+
+    apply_jq_config "failed to save the resolution" \
+        --arg pkg "$PKG" --arg scale "$SCALE" \
+        '.render_scale = ((.render_scale // {}) | if $scale == "full" then del(.[$pkg]) else .[$pkg] = ($scale | tonumber) end)'
+
 elif [ "$ACTION" = "add_profile" ]; then
     require_post
     require_jq
@@ -257,6 +278,7 @@ elif [ "$ACTION" = "upload_config" ]; then
     }
     if cat > "$TMP" && validate_config "$TMP"; then
         if chmod 0644 "$TMP" && mv -f "$TMP" "$CONFIG_FILE"; then
+            sh "$MODDIR/game-scale.sh" </dev/null >/dev/null 2>&1 &
             echo '{"success": true}'
         else
             rm -f "$TMP"
@@ -271,6 +293,7 @@ elif [ "$ACTION" = "get_device_info" ]; then
     MODEL=$(getprop ro.product.model)
     BRAND=$(getprop ro.product.brand)
     ANDROID=$(getprop ro.build.version.release)
+    SDK=$(getprop ro.build.version.sdk)
     SOC=$(getprop ro.soc.model)
     [ -z "$SOC" ] && SOC=$(getprop ro.board.platform)
     GPU=$(dumpsys SurfaceFlinger 2>/dev/null | sed -n 's/^ *GLES: *//p' | head -1)
@@ -279,10 +302,11 @@ elif [ "$ACTION" = "get_device_info" ]; then
         --arg model "$MODEL" \
         --arg brand "$BRAND" \
         --arg android "$ANDROID" \
+        --argjson sdk "${SDK:-0}" \
         --arg soc "$SOC" \
         --arg gpu "$GPU" \
         --argjson active_games "${ACTIVE_GAMES:-0}" \
-        '{success: true, model: $model, brand: $brand, android: $android, soc: $soc, gpu: $gpu, active_games: $active_games}'
+        '{success: true, model: $model, brand: $brand, android: $android, sdk: $sdk, soc: $soc, gpu: $gpu, active_games: $active_games}'
 
 elif [ "$ACTION" = "generate_logs" ]; then
     require_jq

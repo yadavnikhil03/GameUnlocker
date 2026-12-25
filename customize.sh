@@ -168,7 +168,7 @@ for bin in gu_controller jq; do
 done
 [ -f "$MODPATH/webroot/cgi-bin/api.sh" ] && set_perm "$MODPATH/webroot/cgi-bin/api.sh" 0 0 0755
 
-for sh in service.sh post-fs-data.sh action.sh uninstall.sh crash-log.sh; do
+for sh in service.sh post-fs-data.sh action.sh uninstall.sh crash-log.sh game-scale.sh; do
   [ -f "$MODPATH/$sh" ] && set_perm "$MODPATH/$sh" 0 0 0755
 done
 
