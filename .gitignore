@@ -2,10 +2,8 @@
 /build/
 /build_*/
 /zygisk/
-gu_controller_arm64
-gu_controller_armv7
-jq_arm64
-jq_armv7
+/gu_controller_*
+/jq_*
 *.zip
 *.apk
 release_msg.txt

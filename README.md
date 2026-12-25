@@ -4,7 +4,7 @@
 
 **Unlock the frame rate and graphics options that games keep for flagship phones.**
 
-[![Release](https://img.shields.io/github/v/release/yadavnikhil03/GameUnlocker?include_prereleases&label=release&color=1f86dc)](https://github.com/yadavnikhil03/GameUnlocker/releases) [![Downloads](https://img.shields.io/github/downloads/yadavnikhil03/GameUnlocker/total?color=1f86dc)](https://github.com/yadavnikhil03/GameUnlocker/releases) [![Android 12+](https://img.shields.io/badge/Android-12%2B-1f86dc)](#what-you-need) [![License: MIT](https://img.shields.io/github/license/yadavnikhil03/GameUnlocker?color=1f86dc)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/yadavnikhil03/GameUnlocker?include_prereleases&label=release&color=1f86dc)](https://github.com/yadavnikhil03/GameUnlocker/releases) [![Downloads](https://img.shields.io/github/downloads/yadavnikhil03/GameUnlocker/total?color=1f86dc)](https://github.com/yadavnikhil03/GameUnlocker/releases) [![Android 8+](https://img.shields.io/badge/Android-8%2B-1f86dc)](#what-you-need) [![License: MIT](https://img.shields.io/github/license/yadavnikhil03/GameUnlocker?color=1f86dc)](LICENSE)
 
 [Download](https://github.com/yadavnikhil03/GameUnlocker/releases) · [Install](#install) · [Supported games](#supported-games) · [Something not working?](#something-not-working) · [Changelog](changelog.md)
 
@@ -27,7 +27,7 @@ Many games look at your phone's model to decide which settings you get. Game Unl
 
 ## What you need
 
-- **Android:** 12 or newer, on an ARM phone.
+- **Android:** 8 or newer, on a phone or an x86_64 emulator.
 - **Root:** [Magisk](https://github.com/topjohnwu/Magisk) 24+, [KernelSU](https://github.com/tiann/KernelSU), or [APatch](https://github.com/bmax121/APatch).
 - **Zygisk:** [ZygiskNext](https://github.com/Dr-TSNG/ZygiskNext), [ReZygisk](https://github.com/PerformanC/ReZygisk), or [NeoZygisk](https://github.com/JingMatrix/NeoZygisk). Magisk's built-in Zygisk also works.
 
