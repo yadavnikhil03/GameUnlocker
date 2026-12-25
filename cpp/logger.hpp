@@ -1,16 +1,12 @@
 #pragma once
 #include <android/log.h>
+#include <unistd.h>
 
-#define LOG_TAG "GameUnlocker"
-#define LOG_ENABLE 1 
-#if LOG_ENABLE
-#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
-#define LOGW(...) __android_log_print(ANDROID_LOG_WARN, LOG_TAG, __VA_ARGS__)
-#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
-#define LOGD(...) __android_log_print(ANDROID_LOG_DEBUG, LOG_TAG, __VA_ARGS__)
-#else
-#define LOGI(...)
-#define LOGW(...)
-#define LOGE(...)
-#define LOGD(...)
-#endif
+// Android lets an app read every line that was logged under its own uid. Zygote is
+// still root when the module starts, so stop logging once the process is the game.
+#define GU_LOG(priority, ...) \
+    ((void)(getuid() == 0 && __android_log_print(priority, "GameUnlocker", __VA_ARGS__)))
+
+#define LOGI(...) GU_LOG(ANDROID_LOG_INFO, __VA_ARGS__)
+#define LOGW(...) GU_LOG(ANDROID_LOG_WARN, __VA_ARGS__)
+#define LOGE(...) GU_LOG(ANDROID_LOG_ERROR, __VA_ARGS__)
