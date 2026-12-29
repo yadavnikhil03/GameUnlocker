@@ -7,3 +7,4 @@ description=Zygisk module for Magisk/KSU/APatch. Unlocks higher FPS via per-app 
 updateJson=https://raw.githubusercontent.com/yadavnikhil03/GameUnlocker/main/release.json
 support=https://github.com/yadavnikhil03/GameUnlocker/issues
 zygisk=true
+banner=webroot/assets/banner.webp
