@@ -366,7 +366,7 @@ const commands = {
       DEST="$OUT_DIR/GameUnlocker_Logs_$(date +%Y%m%d_%H%M%S 2>/dev/null || echo latest).txt"
       sh ${MODDIR}/bug-report.sh > "$DEST" 2>/dev/null
       if [ -s "$DEST" ]; then
-        ${JQ} -n --arg path "$DEST" '{success: true, path: $path}'
+        ${JQ} -n --arg path "$DEST" --rawfile report "$DEST" '{success: true, path: $path, report: $report}'
       else
         echo '{"success": false, "error": "Failed to write log file to Download"}'
       fi
@@ -422,4 +422,13 @@ export async function send(action, params = {}, postBody = null) {
     throw new Error(result.error || 'The module could not do that.');
   }
   return result;
+}
+
+// Root manager WebViews can't open other pages themselves, so Android opens the browser.
+export async function openPage(url) {
+  if (inRootManager) {
+    await ksuExec(`am start --user 0 -a android.intent.action.VIEW -d '${url.replace(/'/g, '%27')}'`);
+  } else {
+    location.href = url;
+  }
 }

@@ -8,7 +8,7 @@ body:
         The log answers most questions, and without it a crash usually can't be found.
         1. Update to the [newest version](https://github.com/yadavnikhil03/GameUnlocker/releases) and restart your phone.
         2. Make the problem happen again.
-        3. Open the WebUI and go to **Settings → Log → Save**. The file is in your Download folder.
+        3. Open the WebUI and tap **Settings → Report a problem**. It opens this page with your log filled in.
   - type: input
     id: game
     attributes:
@@ -38,7 +38,7 @@ body:
   - type: textarea
     id: log
     attributes:
-      label: Saved log
-      description: Drag the GameUnlocker_Logs file here. It has your phone, Android version, root manager, installed games you set up, and their recent crashes. Look through it before you post it, everyone can read it.
+      label: Log
+      description: Filled in if you came from Report a problem in the WebUI. Otherwise use Settings → Log → Save and drag the GameUnlocker_Logs file from your Download folder here. It has your phone, Android version, root manager, installed games you set up, and their recent crashes. Look through it before you post it, everyone can read it.
     validations:
       required: true
