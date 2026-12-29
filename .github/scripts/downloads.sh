@@ -27,11 +27,9 @@ python3 -m http.server 8000 --bind 127.0.0.1 > /dev/null 2>&1 &
 trap 'kill %1' EXIT
 curl -fsS --retry 5 --retry-connrefused -o /dev/null http://127.0.0.1:8000/docs/art/index.html
 
-phones=$(((total + 50) / 100))
-height=$((246 + 59 * ((phones + 22) / 23)))
 for theme in light dark; do
   google-chrome --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=2 \
-    --default-background-color=00000000 --virtual-time-budget=5000 --window-size="830,$height" \
+    --default-background-color=00000000 --virtual-time-budget=5000 --window-size=830,180 \
     --screenshot="$out/downloads-$theme.png" \
     "http://127.0.0.1:8000/docs/art/index.html?part=downloads&count=$total&theme=$theme" 2> /dev/null
   [ -s "$out/downloads-$theme.png" ] || { echo "::error::The $theme picture was not drawn"; exit 1; }
