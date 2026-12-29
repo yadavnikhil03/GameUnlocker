@@ -364,16 +364,7 @@ const commands = {
       fi
       mkdir -p "$OUT_DIR" 2>/dev/null || true
       DEST="$OUT_DIR/GameUnlocker_Logs_$(date +%Y%m%d_%H%M%S 2>/dev/null || echo latest).txt"
-      {
-        echo "=== GameUnlocker Session Log ==="
-        [ -f /data/adb/gameunlocker/logs/session.log ] && cat /data/adb/gameunlocker/logs/session.log 2>/dev/null || echo "(no session log)"
-        echo ""
-        echo "=== Live Logcat (GameUnlocker) ==="
-        (logcat -d -v time -b main,system,crash 2>/dev/null || logcat -d -v time 2>/dev/null) | grep -i GameUnlocker | tail -n 500
-        echo ""
-        echo "=== Game crashes ==="
-        sh ${MODDIR}/crash-log.sh
-      } > "$DEST" 2>/dev/null
+      sh ${MODDIR}/bug-report.sh > "$DEST" 2>/dev/null
       if [ -s "$DEST" ]; then
         ${JQ} -n --arg path "$DEST" '{success: true, path: $path}'
       else

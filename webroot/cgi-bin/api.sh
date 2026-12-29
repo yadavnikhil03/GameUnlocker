@@ -343,23 +343,13 @@ elif [ "$ACTION" = "backup_config" ]; then
 
 elif [ "$ACTION" = "save_logs" ]; then
     require_post
-    LOG_FILE="/data/adb/gameunlocker/logs/session.log"
     OUT_DIR="/sdcard/Download"
     if [ ! -d "$OUT_DIR" ] && [ -d /data/media/0/Download ]; then
         OUT_DIR="/data/media/0/Download"
     fi
     mkdir -p "$OUT_DIR" 2>/dev/null || true
     DEST="$OUT_DIR/GameUnlocker_Logs_$(date +%Y%m%d_%H%M%S 2>/dev/null || echo latest).txt"
-    {
-        echo "=== GameUnlocker Session Log ==="
-        [ -f "$LOG_FILE" ] && cat "$LOG_FILE" 2>/dev/null || echo "(no session log)"
-        echo ""
-        echo "=== Live Logcat (GameUnlocker) ==="
-        (logcat -d -v time -b main,system,crash 2>/dev/null || logcat -d -v time 2>/dev/null) | grep -i "GameUnlocker" | tail -n 500
-        echo ""
-        echo "=== Game crashes ==="
-        sh "$MODDIR/crash-log.sh"
-    } > "$DEST" 2>/dev/null
+    sh "$MODDIR/bug-report.sh" > "$DEST" 2>/dev/null
     if [ -s "$DEST" ]; then
         printf '{"success": true, "path": "%s"}\n' "$DEST"
     else
