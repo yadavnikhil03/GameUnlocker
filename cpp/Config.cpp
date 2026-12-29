@@ -85,7 +85,6 @@ bool ConfigManager::parseJson(const std::string& jsonString) {
                 readStr(val, "SOC_MODEL",        profile.soc_model);
                 readStr(val, "SOC_MANUFACTURER", profile.soc_manufacturer);
                 readStr(val, "SOC_ID",           profile.soc_id);
-                readStr(val, "ANDROID_VERSION",  profile.android_version);
                 readStr(val, "SECURITY_PATCH",   profile.security_patch);
                 config_.profiles[key] = profile;
             }

@@ -5,7 +5,6 @@ namespace gameunlocker {
 
 // brand/product/device:release/id/incremental:type/tags
 struct Fingerprint {
-    std::string release;
     std::string id;
     std::string incremental;
     std::string type;
@@ -23,7 +22,7 @@ struct Fingerprint {
             pos = end == std::string::npos ? end : end + 1;
             return part;
         };
-        out.release = next('/');
+        next('/'); // The Android version is never changed.
         out.id = next('/');
         out.incremental = next(':');
         out.type = next('/');

@@ -11,17 +11,16 @@ const SHARED_PHONES_URL = 'https://raw.githubusercontent.com/yadavnikhil03/GameU
 const DOWNLOAD_LIMIT_MS = 10000;
 
 const FIELDS = [
-  { key: 'MANUFACTURER', label: 'Made by', example: 'Samsung', required: true },
+  { key: 'MANUFACTURER', label: 'Made by', example: 'samsung', required: true },
   { key: 'BRAND', label: 'Brand', example: 'samsung' },
   { key: 'MODEL', label: 'Model number', example: 'SM-S928B', required: true },
   { key: 'DEVICE', label: 'Device code', example: 'e3q' },
   { key: 'PRODUCT', label: 'Product code', example: 'e3qxxx' },
   { key: 'BOARD', label: 'Board', example: 'pineapple' },
   { key: 'SOC_MODEL', label: 'Chip', example: 'SM8650' },
-  { key: 'SOC_MANUFACTURER', label: 'Chip made by', example: 'Qualcomm' },
+  { key: 'SOC_MANUFACTURER', label: 'Chip made by', example: 'QTI' },
   { key: 'GL_VENDOR', label: 'Graphics made by', example: 'Qualcomm' },
   { key: 'GL_RENDERER', label: 'Graphics', example: 'Adreno (TM) 750' },
-  { key: 'ANDROID_VERSION', label: 'Android version', example: '16' },
   { key: 'SECURITY_PATCH', label: 'Security update', example: '2026-04-05' },
   { key: 'FINGERPRINT', label: 'Build fingerprint', example: 'samsung/e3qxxx/e3q:16/…', required: true, wide: true },
 ];

@@ -47,6 +47,8 @@ bool endsWith(std::string_view s, std::string_view suffix) {
 
 // ro.hardware, ro.board.platform and ro.product.board are left alone on purpose:
 // the EGL, Vulkan and gralloc loaders use them to pick the driver to open.
+// So is the Android version: games that see a newer one than the phone has can call
+// functions that do not exist there and crash.
 const std::string* valueFor(std::string_view name, const DeviceProfile& p, const Fingerprint& fp) {
     if (name == "ro.soc.model" || name == "ro.vendor.qti.soc_name") return &p.soc_model;
     if (name == "ro.soc.manufacturer") return &p.soc_manufacturer;
@@ -67,9 +69,6 @@ const std::string* valueFor(std::string_view name, const DeviceProfile& p, const
     if (name.find(".build.") == std::string_view::npos) return nullptr;
     if (endsWith(name, ".fingerprint")) return &p.fingerprint;
     if (endsWith(name, ".security_patch")) return &p.security_patch;
-    if (endsWith(name, ".build.version.release") || endsWith(name, ".build.version.release_or_codename")) {
-        return p.android_version.empty() ? &fp.release : &p.android_version;
-    }
     if (endsWith(name, ".build.version.incremental")) return &fp.incremental;
     if (endsWith(name, ".build.id")) return &fp.id;
     if (endsWith(name, ".build.type")) return &fp.type;

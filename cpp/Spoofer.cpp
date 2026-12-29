@@ -65,11 +65,9 @@ void Spoofer::applyDeviceSpoof(const DeviceProfile& profile) {
         LOGW("Spoofer: could not find android/os/Build$VERSION");
     } else {
         ScopedLocalRef<jclass> scopedVersion(env, versionClass);
-        const std::string& release = !profile.android_version.empty() ? profile.android_version : fp.release;
-        setStringField(versionClass, "RELEASE",             release);
-        setStringField(versionClass, "RELEASE_OR_CODENAME", release);
-        setStringField(versionClass, "INCREMENTAL",         fp.incremental);
-        setStringField(versionClass, "SECURITY_PATCH",      profile.security_patch);
+        // RELEASE stays real, it has to match SDK_INT. See valueFor() in PropSpoof.cpp.
+        setStringField(versionClass, "INCREMENTAL",    fp.incremental);
+        setStringField(versionClass, "SECURITY_PATCH", profile.security_patch);
     }
     LOGI("Spoofer: applied spoof — model=%s board=%s patch=%s",
          profile.model.c_str(),

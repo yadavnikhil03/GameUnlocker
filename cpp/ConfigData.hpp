@@ -32,8 +32,6 @@ struct DeviceProfile {
 
     std::string soc_id;          
 
-    std::string android_version; 
-
     std::string security_patch;  
 };
 struct GameUnlockerConfig {
