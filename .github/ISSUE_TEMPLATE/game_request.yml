@@ -1,0 +1,20 @@
+name: Add a game or phone
+description: Ask for a game or phone to be set up from the start
+labels: [enhancement]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Game or phone
+    validations:
+      required: true
+  - type: input
+    id: package
+    attributes:
+      label: Package name or Play Store link
+      description: Only for a game.
+  - type: textarea
+    id: works
+    attributes:
+      label: Which phone unlocks which setting?
+      description: You can add any game yourself in the WebUI. If you did, say what worked.
