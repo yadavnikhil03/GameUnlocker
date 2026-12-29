@@ -1,0 +1,26 @@
+name: Downloads
+
+# Redraws the download total in the README once a day.
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main, dev]
+    paths: [docs/art/**, .github/scripts/downloads.sh, .github/workflows/downloads.yml]
+
+permissions:
+  contents: write
+
+concurrency: downloads
+
+jobs:
+  draw:
+    name: Draw the total
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash .github/scripts/downloads.sh

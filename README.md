@@ -5,8 +5,8 @@
 **[Download the newest version](https://github.com/yadavnikhil03/GameUnlocker/releases)** · [Install](#install) · [Games](#supported-games) · [Help](#something-not-working) · [What's new](changelog.md)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/downloads-dark.png">
-  <img src="docs/downloads-light.png" alt="13,847 total downloads" width="830">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/yadavnikhil03/GameUnlocker/stats/downloads-dark.png">
+  <img src="https://raw.githubusercontent.com/yadavnikhil03/GameUnlocker/stats/downloads-light.png" alt="Total downloads" width="830">
 </picture>
 
 ## Pick a phone for each game
