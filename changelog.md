@@ -2,6 +2,9 @@
 
 ## v2.3.0-beta.5 (Beta 5)
 
+### New
+- **Report a problem.** This button in Settings opens the bug report form on GitHub with your log already filled in. You see everything before you post it.
+
 ### Fixed
 - Games no longer see a different Android version than your phone has. The version did not fit the rest of the system, which can crash games on phones that are not on Android 16.
 - The maker of the Samsung phones and of Snapdragon chips is now written the way real phones write it.
