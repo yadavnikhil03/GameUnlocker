@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main, webui]
+    branches: [main, dev]
     paths-ignore: [README.md, LICENSE, banner.png]
   pull_request:
   workflow_dispatch:
