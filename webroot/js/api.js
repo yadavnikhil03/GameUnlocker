@@ -331,7 +331,7 @@ const commands = {
       PREV_TXT=""
       [ -f /data/adb/gameunlocker/logs/session.log ] && SESSION_TXT=$(tail -n 300 /data/adb/gameunlocker/logs/session.log 2>/dev/null)
       [ -f /data/adb/gameunlocker/logs/session.prev.log ] && PREV_TXT=$(tail -n 150 /data/adb/gameunlocker/logs/session.prev.log 2>/dev/null)
-      LOGCAT_TXT=$( (logcat -d -v time -b main,system,crash 2>/dev/null || logcat -d -v time 2>/dev/null) | grep -i GameUnlocker | tail -n 200 )
+      LOGCAT_TXT=$( logcat -d -v time -b main,system,crash 2>/dev/null | grep '^[^(]*/GameUnlocker *(' | tail -n 200 )
       CRASH_TXT=$(sh ${MODDIR}/crash-log.sh)
       DAEMON_PID=$(pgrep -x gu_controller 2>/dev/null | head -1)
       ${JQ} -n --arg session "$SESSION_TXT" --arg prev "$PREV_TXT" --arg logcat "$LOGCAT_TXT" --arg crashes "$CRASH_TXT" --arg daemon_pid "$DAEMON_PID" '{success: true, session: $session, prev: $prev, logcat: $logcat, crashes: $crashes, daemon_pid: $daemon_pid}'

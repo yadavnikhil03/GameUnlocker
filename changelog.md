@@ -5,6 +5,8 @@
 ### Fixed
 - Games no longer see a different Android version than your phone has. The version did not fit the rest of the system, which can crash games on phones that are not on Android 16.
 - The maker of the Samsung phones and of Snapdragon chips is now written the way real phones write it.
+- The Games log has only Game Unlocker's own lines. It could include your list of installed modules when you opened KernelSU.
+- The message that says where a file was saved fits on the screen.
 
 ### Changed
 - The saved log has everything a bug report needs: your phone, root manager, Zygisk, memory, and the setup of your installed games.

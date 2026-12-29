@@ -316,7 +316,7 @@ elif [ "$ACTION" = "generate_logs" ]; then
     PREV_TXT=""
     [ -f "$LOG_FILE" ] && SESSION_TXT=$(tail -n 300 "$LOG_FILE" 2>/dev/null)
     [ -f "$PREV_FILE" ] && PREV_TXT=$(tail -n 150 "$PREV_FILE" 2>/dev/null)
-    LOGCAT_TXT=$( (logcat -d -v time -b main,system,crash 2>/dev/null || logcat -d -v time 2>/dev/null) | grep -i "GameUnlocker" | tail -n 200 )
+    LOGCAT_TXT=$( logcat -d -v time -b main,system,crash 2>/dev/null | grep '^[^(]*/GameUnlocker *(' | tail -n 200 )
     CRASH_TXT=$(sh "$MODDIR/crash-log.sh")
     DAEMON_PID=$(pgrep -x gu_controller 2>/dev/null | head -1)
     jq -n \
