@@ -74,7 +74,7 @@ Close the game fully and open it again. If nothing changes, check that Zygisk is
 <details>
 <summary><b>The game crashes</b></summary>
 
-Turn off **Graphics name** and **Processor name** for it and try again. If it still crashes, add the game under **Settings → Apps to leave alone**. If it crashes there too, the cause is not this module. Otherwise make it crash once more, go to **Settings → Log → Save** and attach the file to an [issue](https://github.com/yadavnikhil03/GameUnlocker/issues/new/choose).
+Turn off **Graphics name** and **Processor name** for it and try again. If it still crashes, add the game under **Settings → Apps to leave alone**. If it crashes there too, the cause is not this module. Otherwise make it crash once more, tap **Settings → Report a problem**. It opens GitHub with your log filled in.
 </details>
 
 <details>
@@ -95,7 +95,7 @@ You can also delete `/data/adb/modules/Game-Unlocker` from a recovery that can o
 There is always a risk. Changing what a game sees can break its rules, and no module can promise that it won't be noticed. Don't use it on an account you can't afford to lose.
 </details>
 
-When you [report a problem](https://github.com/yadavnikhil03/GameUnlocker/issues/new/choose), attach the saved log. It has your phone, Android version, root manager, and recent game crashes.
+When you [report a problem](https://github.com/yadavnikhil03/GameUnlocker/issues/new/choose), include the log. **Settings → Report a problem** fills it in for you. It has your phone, Android version, root manager, and recent game crashes.
 
 ## How it works
 

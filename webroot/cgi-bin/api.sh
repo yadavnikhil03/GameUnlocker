@@ -343,6 +343,7 @@ elif [ "$ACTION" = "backup_config" ]; then
 
 elif [ "$ACTION" = "save_logs" ]; then
     require_post
+    require_jq
     OUT_DIR="/sdcard/Download"
     if [ ! -d "$OUT_DIR" ] && [ -d /data/media/0/Download ]; then
         OUT_DIR="/data/media/0/Download"
@@ -351,7 +352,7 @@ elif [ "$ACTION" = "save_logs" ]; then
     DEST="$OUT_DIR/GameUnlocker_Logs_$(date +%Y%m%d_%H%M%S 2>/dev/null || echo latest).txt"
     sh "$MODDIR/bug-report.sh" > "$DEST" 2>/dev/null
     if [ -s "$DEST" ]; then
-        printf '{"success": true, "path": "%s"}\n' "$DEST"
+        jq -n --arg path "$DEST" --rawfile report "$DEST" '{success: true, path: $path, report: $report}'
     else
         echo '{"success": false, "error": "Failed to write log file to Download"}'
     fi

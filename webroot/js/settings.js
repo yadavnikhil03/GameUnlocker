@@ -3,6 +3,7 @@ import { inRootManager, send } from './api.js';
 import { ask, attempt, openDialog, toast } from './dialogs.js';
 import { $, html, render } from './html.js';
 import { appName } from './names.js';
+import { startReport } from './report.js';
 import { leftAlone, loadConfig, onChange, state, toggleLeftAlone } from './state.js';
 
 const dialog = $('#left-alone-dialog');
@@ -113,6 +114,7 @@ function startTheme() {
 export function startSettings() {
   onChange(renderLeftAlone);
   startTheme();
+  startReport();
   $('#open-left-alone').addEventListener('click', openLeftAlone);
   $('#back-up').addEventListener('click', event => backUp(event.currentTarget));
   const input = $('#restore-file');
