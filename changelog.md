@@ -9,6 +9,7 @@
 ### Changed
 - The saved log has everything a bug report needs: your phone, root manager, Zygisk, memory, and the setup of your installed games.
 - The Crashes tab shows why Android closed a game, for example because the phone ran out of memory (Android 11+).
+- Performance mode logs each change once. On phones that keep resetting the speed limits, it filled the log every few seconds.
 - New phones no longer have an Android version field, since it is not used anymore.
 
 ## v2.3.0-beta.4 (Beta 4)

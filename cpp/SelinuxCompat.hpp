@@ -53,7 +53,6 @@ inline SysfsWriteResult safe_sysfs_write(const char* path, const char* value) {
         GU_LOGE("Partial write to %s (%zd of %zu bytes)", path, written, len);
         return SysfsWriteResult::ERROR;
     }
-    GU_LOGI("sysfs[%s] = '%s' (%zd bytes written)", path, value, written);
     return SysfsWriteResult::OK;
 }
 inline SysfsWriteResult safe_sysfs_write_int(const char* path, long value) {
