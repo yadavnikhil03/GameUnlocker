@@ -3,7 +3,7 @@
   Source of the project's pictures. Serve the repository root, open this page and
   take a screenshot at scale 2:
     ?part=header                          830 x 400
-    ?part=downloads&count=N&theme=light   see .github/scripts/downloads.sh
+    ?part=downloads&count=N&theme=light   830 x 180, see .github/scripts/downloads.sh
 -->
 <html lang="en">
 <meta charset="utf-8">
@@ -23,24 +23,18 @@
   .stripe .phone { position: absolute; left: 50%; top: 186px; height: 260px; transform: translateX(-50%); }
   .stripe:nth-of-type(3) .phone { top: 160px; }
 
-  .downloads { padding-top: 6px; }
-  .count { margin: 0; font-weight: 800; font-stretch: 76%; letter-spacing: -0.03em; color: var(--ink); }
-  .big { font-size: 172px; line-height: 150px; }
-  .total { margin: 12px 0 34px; font-size: 38px; line-height: 1.2; font-stretch: 88%; font-weight: 700; color: var(--ink); }
-  .units { display: grid; grid-template-columns: repeat(23, 26.4px); grid-auto-rows: 51px; gap: 8px 10px; }
-  .units svg { display: block; width: 26.4px; height: 51px; }
+  .downloads { height: 180px; display: flex; align-items: center; color: var(--ink); font-weight: 800; letter-spacing: -0.03em; }
+  .lockup { display: flex; align-items: center; gap: 24px; white-space: nowrap; transform-origin: left center; }
+  .big { font-size: 172px; line-height: 1; font-stretch: 76%; }
+  .total { font-size: 66px; line-height: 62px; font-stretch: 76%; color: #ff5a4a; }
 </style>
 <body>
 <div class="header" hidden><h1>Game Unlocker</h1></div>
 <div class="downloads" hidden>
-  <p class="count big"></p>
-  <p class="total">total downloads</p>
-  <div class="units"></div>
+  <div class="lockup"><span class="big"></span><span class="total">total<br>downloads</span></div>
 </div>
 <script type="module">
   import { phoneDrawing, phoneFinish } from '../../webroot/js/phone-art.js';
-
-  const PER_PHONE = 100;
 
   const query = new URLSearchParams(location.search);
   const part = query.get('part') || 'header';
@@ -52,8 +46,8 @@
     ['S24_ULTRA', 'PIXEL', 'REDMAGIC', 'S25_ULTRA', 'XIAOMI']
       .map(key => `<div class="stripe ${phoneFinish(key)}">${phoneDrawing(key).text}</div>`).join(''));
 
-  const unit = `<svg viewBox="0 0 60 116"><rect width="60" height="116" rx="11" fill="#ff5a4a"/>
-    <g fill="#14161b"><circle cx="19" cy="21" r="8.5"/><circle cx="19" cy="43" r="8.5"/></g></svg>`;
   document.querySelector('.big').textContent = downloads.toLocaleString('en-US');
-  document.querySelector('.units').innerHTML = unit.repeat(Math.round(downloads / PER_PHONE));
+  await document.fonts.ready;
+  const lockup = document.querySelector('.lockup');
+  lockup.style.transform = `scale(${Math.min(1, 830 / lockup.offsetWidth)})`;
 </script>
