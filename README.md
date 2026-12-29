@@ -74,7 +74,7 @@ Close the game fully and open it again. If nothing changes, check that Zygisk is
 <details>
 <summary><b>The game crashes</b></summary>
 
-Turn off **Graphics name** and **Processor name** for it and try again. If it still crashes, go to **Settings → Log → Save** and attach the file to an [issue](https://github.com/yadavnikhil03/GameUnlocker/issues).
+Turn off **Graphics name** and **Processor name** for it and try again. If it still crashes, add the game under **Settings → Apps to leave alone**. If it crashes there too, the cause is not this module. Otherwise make it crash once more, go to **Settings → Log → Save** and attach the file to an [issue](https://github.com/yadavnikhil03/GameUnlocker/issues/new/choose).
 </details>
 
 <details>
@@ -95,14 +95,14 @@ You can also delete `/data/adb/modules/Game-Unlocker` from a recovery that can o
 There is always a risk. Changing what a game sees can break its rules, and no module can promise that it won't be noticed. Don't use it on an account you can't afford to lose.
 </details>
 
-When you [report a problem](https://github.com/yadavnikhil03/GameUnlocker/issues), include your phone, Android version, root manager, the game, and the saved log.
+When you [report a problem](https://github.com/yadavnikhil03/GameUnlocker/issues/new/choose), attach the saved log. It has your phone, Android version, root manager, and recent game crashes.
 
 ## How it works
 
 <details>
 <summary>For developers and the curious</summary>
 
-- **Device identity:** the Zygisk library updates `android.os.Build` and edits a private copy of the matching `ro.*` properties inside the game's process. Values that Android uses to find graphics drivers (`ro.hardware`, `ro.board.platform`, `ro.product.board`) stay real, and so does the API level.
+- **Device identity:** the Zygisk library updates `android.os.Build` and edits a private copy of the matching `ro.*` properties inside the game's process. Values that Android uses to find graphics drivers (`ro.hardware`, `ro.board.platform`, `ro.product.board`) stay real, and so do the Android version and API level, because games can crash if those don't match.
 - **Graphics name (optional):** hooks the GLES and Vulkan calls that report the GPU. The name only changes within the same family, for example Adreno to Adreno, because a mismatch can crash games.
 - **Processor name (optional):** gives the game its own copy of `/proc/cpuinfo` with a different `Hardware` line. Nothing is mounted system-wide.
 - **Performance mode:** a root daemon, `gu_controller`, follows the game's process and, only while it is in use, raises the lowest GPU speed (Adreno, MediaTek, Exynos, Tensor, Unisoc) and lets the CPU governor react sooner. It saves the original values first and restores them afterwards, even if it was stopped in between.

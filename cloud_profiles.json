@@ -1,7 +1,7 @@
 {
   "profiles": {
     "SAMSUNG_S24_ULTRA": {
-      "MANUFACTURER": "Samsung",
+      "MANUFACTURER": "samsung",
       "BRAND": "samsung",
       "BRAND_FOR_DEVICE": "samsung",
       "MODEL": "SM-S928B",
@@ -13,13 +13,12 @@
       "GL_VENDOR": "Qualcomm",
       "GL_RENDERER": "Adreno (TM) 750",
       "SOC_MODEL": "SM8650",
-      "SOC_MANUFACTURER": "Qualcomm",
+      "SOC_MANUFACTURER": "QTI",
       "SOC_ID": "557",
-      "ANDROID_VERSION": "16",
       "SECURITY_PATCH": "2026-04-05"
     },
     "SAMSUNG_S25_ULTRA": {
-      "MANUFACTURER": "Samsung",
+      "MANUFACTURER": "samsung",
       "BRAND": "samsung",
       "BRAND_FOR_DEVICE": "samsung",
       "MODEL": "SM-S938B",
@@ -31,9 +30,8 @@
       "GL_VENDOR": "Qualcomm",
       "GL_RENDERER": "Adreno (TM) 830",
       "SOC_MODEL": "SM8750",
-      "SOC_MANUFACTURER": "Qualcomm",
+      "SOC_MANUFACTURER": "QTI",
       "SOC_ID": "618",
-      "ANDROID_VERSION": "16",
       "SECURITY_PATCH": "2026-06-05"
     },
     "REDMAGIC_9_PRO": {
@@ -49,9 +47,8 @@
       "GL_VENDOR": "Qualcomm",
       "GL_RENDERER": "Adreno (TM) 750",
       "SOC_MODEL": "SM8650",
-      "SOC_MANUFACTURER": "Qualcomm",
+      "SOC_MANUFACTURER": "QTI",
       "SOC_ID": "557",
-      "ANDROID_VERSION": "15",
       "SECURITY_PATCH": "2025-05-01"
     },
     "XIAOMI_11T_PRO": {
@@ -66,9 +63,8 @@
       "GL_VENDOR": "Qualcomm",
       "GL_RENDERER": "Adreno (TM) 660",
       "SOC_MODEL": "SM8350",
-      "SOC_MANUFACTURER": "Qualcomm",
+      "SOC_MANUFACTURER": "QTI",
       "SOC_ID": "415",
-      "ANDROID_VERSION": "14",
       "SECURITY_PATCH": "2025-11-01"
     },
     "PIXEL_9_PRO": {
@@ -85,7 +81,6 @@
       "SOC_MODEL": "Tensor G4",
       "SOC_MANUFACTURER": "Google",
       "SOC_ID": "",
-      "ANDROID_VERSION": "16",
       "SECURITY_PATCH": "2026-04-05"
     },
     "PACKAGES_THISDEVICE": {

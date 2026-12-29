@@ -1,0 +1,44 @@
+name: Something is not working
+description: A game crashes, still shows the old options, or the WebUI has a problem
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The log answers most questions, and without it a crash usually can't be found.
+        1. Update to the [newest version](https://github.com/yadavnikhil03/GameUnlocker/releases) and restart your phone.
+        2. Make the problem happen again.
+        3. Open the WebUI and go to **Settings → Log → Save**. The file is in your Download folder.
+  - type: input
+    id: game
+    attributes:
+      label: Which game?
+      description: Add the version or region if there is more than one.
+      placeholder: PUBG Mobile Global 4.2
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you do just before?
+      placeholder: I open the lobby, tap Download on a map, and after a few seconds the game closes.
+    validations:
+      required: true
+  - type: dropdown
+    id: without
+    attributes:
+      label: Does it also happen without Game Unlocker?
+      description: Add the game under Settings → Apps to leave alone, close it fully, open it again and try the same thing.
+      options:
+        - No, only with Game Unlocker
+        - Yes, also without it
+        - The problem is not in a game
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Saved log
+      description: Drag the GameUnlocker_Logs file here. It has your phone, Android version, root manager, installed games you set up, and their recent crashes. Look through it before you post it, everyone can read it.
+    validations:
+      required: true

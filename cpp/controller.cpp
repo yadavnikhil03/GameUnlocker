@@ -559,13 +559,15 @@ static void applyPerfModeLocked() {
             entry.applied = actual;
             adjusted = true;
         }
+        LOGI("%s: %s -> %s", entry.key.c_str(), entry.saved.c_str(), entry.applied.c_str());
     }
     if (adjusted && !writeBaselineState(g_perf_baseline)) {
         LOGW("Could not update the saved performance baseline");
     }
 }
 
-// Vendor services reset these limits after their own short boosts, so put them back.
+// Vendor services reset these limits after their own short boosts, so put them back. Some do it
+// every few seconds, so this is not logged. It would push everything else out of the saved log.
 static void holdLimits() {
     std::lock_guard<std::mutex> lock(g_perf_mutex);
     if (!g_perf_active) return;

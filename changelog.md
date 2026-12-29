@@ -1,5 +1,19 @@
 # Changelog
 
+## v2.3.0-beta.5 (Beta 5)
+
+### Fixed
+- Games no longer see a different Android version than your phone has. The version did not fit the rest of the system, which can crash games on phones that are not on Android 16.
+- The maker of the Samsung phones and of Snapdragon chips is now written the way real phones write it.
+- The Games log has only Game Unlocker's own lines. It could include your list of installed modules when you opened KernelSU.
+- The message that says where a file was saved fits on the screen.
+
+### Changed
+- The saved log has everything a bug report needs: your phone, root manager, Zygisk, memory, and the setup of your installed games.
+- The Crashes tab shows why Android closed a game, for example because the phone ran out of memory (Android 11+).
+- Performance mode logs each change once. On phones that keep resetting the speed limits, it filled the log every few seconds.
+- New phones no longer have an Android version field, since it is not used anymore.
+
 ## v2.3.0-beta.4 (Beta 4)
 
 ### New

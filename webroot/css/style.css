@@ -840,6 +840,7 @@ form.sheet-body > .actions {
   background: var(--ink);
   color: var(--paper);
   font-weight: 600;
+  overflow-wrap: anywhere;
   visibility: hidden;
 }
 

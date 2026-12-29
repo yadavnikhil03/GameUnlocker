@@ -87,7 +87,7 @@ private:
             // Keep the SoC properties in line with the spoofed cpuinfo.
             profile_.emplace();
             profile_->soc_model = "SM8650";
-            profile_->soc_manufacturer = "Qualcomm";
+            profile_->soc_manufacturer = "QTI";
             profile_->soc_id = "557";
         }
         LOGI("%s: model=%s cpu=%d gpu=%d", process.c_str(),
