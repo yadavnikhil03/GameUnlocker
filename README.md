@@ -1,27 +1,24 @@
-<div align="center">
+<h1 align="center"><img src="docs/header.png" alt="Game Unlocker" width="830"></h1>
 
-<img src="banner.png" alt="Game Unlocker" width="720">
+**Your phone can do more than your games let it.** Many games check which phone you have and hide the high frame rate and graphics options from the rest. Game Unlocker is a root module that shows a game a flagship phone instead, so it can offer you those options. Every other app keeps seeing your real phone.
 
-**Unlock the frame rate and graphics options that games keep for flagship phones.**
+**[Download the newest version](https://github.com/yadavnikhil03/GameUnlocker/releases)** · [Install](#install) · [Games](#supported-games) · [Help](#something-not-working) · [What's new](changelog.md)
 
-[![Release](https://img.shields.io/github/v/release/yadavnikhil03/GameUnlocker?include_prereleases&label=release&color=1f86dc)](https://github.com/yadavnikhil03/GameUnlocker/releases) [![Downloads](https://img.shields.io/github/downloads/yadavnikhil03/GameUnlocker/total?color=1f86dc)](https://github.com/yadavnikhil03/GameUnlocker/releases) [![Android 8+](https://img.shields.io/badge/Android-8%2B-1f86dc)](#what-you-need) [![License: MIT](https://img.shields.io/github/license/yadavnikhil03/GameUnlocker?color=1f86dc)](LICENSE)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/downloads-dark.png">
+  <img src="docs/downloads-light.png" alt="13,847 total downloads" width="830">
+</picture>
 
-[Download](https://github.com/yadavnikhil03/GameUnlocker/releases) · [Install](#install) · [Supported games](#supported-games) · [Something not working?](#something-not-working) · [Changelog](changelog.md)
-
-</div>
-
-Many games look at your phone's model to decide which settings you get. Game Unlocker is a root module that shows a game a different phone, such as a Galaxy S24 Ultra, so it can offer you the higher options. You choose the phone for each game, and every other app keeps seeing your real one.
+## Pick a phone for each game
 
 ![The WebUI: your games, choosing a phone for a game, the list of phones, and the dark theme](docs/webui.png)
 
-## Why use it
+Tap a game, swipe to a phone, save. Over 70 games and regional versions are ready from the start, and you can add any other app you have installed.
 
-- **Set up in a few taps.** Tap a game, swipe to a phone, save. There are no package names to type.
-- **Over 70 games are ready to go.** You can add any other app you have installed.
 - **Lower resolution for weak phones.** A game can draw at 85%, 70% or 50% of your screen's resolution, which gives a slow graphics chip much less to do (Android 12+).
+- **Performance mode while you play.** On phones that support it, the GPU and CPU react faster while a game is open and go back to normal afterwards.
 - **Only your games are touched.** System apps are always skipped, and you can list banking or payment apps to leave alone.
 - **Nothing stays behind by default.** The module changes what the game sees, then unloads before the game starts.
-- **Performance mode while you play.** On phones that support it, the GPU and CPU react faster while a game is open and go back to normal afterwards.
 
 > [!NOTE]
 > A different phone shows you more options, it does not make yours faster. If a game stutters, lower its **Resolution**. The game's developer has the final say, so some settings can stay locked.
